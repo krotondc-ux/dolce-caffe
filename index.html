@@ -1225,11 +1225,14 @@ function vClienti(){
       <input id="ncT" placeholder="Telefono (es. 3331234567)" inputmode="tel" autocomplete="off">
       <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="ncC" style="width:20px;height:20px;accent-color:var(--accent)"> Il cliente accetta di ricevere le offerte su WhatsApp</label>
       <button class="primary" id="ncAdd">Aggiungi</button>
+      <button class="ghost" id="ncRub">📇 Importa dalla rubrica del telefono</button>
+      <input type="file" id="ncFile" accept=".vcf,.csv,text/vcard,text/x-vcard,text/csv" multiple hidden>
+      <p class="note" style="margin:0">I numeri importati arrivano "Senza consenso": tocca la scritta quando il cliente ti dice di sì.</p>
     </div>
     <div class="label" style="margin-top:6px">Messaggio</div>
     <textarea id="testoOff" rows="4">Ciao! Questa settimana da Dolce Caffè trovi offerte su caffè, bibite e dolci. Passa a trovarci in Via Nazionale a Catanzaro! ☕</textarea>
     <div class="row"><div class="label" style="margin:6px 0 0">Destinatari</div><button class="sm ghost" id="tutti">Seleziona tutti</button></div>
-    <div class="list">${S.clienti.map((c,i)=>`<label class="it" style="cursor:pointer"><span class="avatar">${iniziali(c.nome)}</span><span class="grow"><b>${c.nome}</b><span class="muted num">${c.tel||''}</span></span>${c.ok?`<input type="checkbox" id="cl${i}" style="width:22px;height:22px;accent-color:var(--accent)">`:'<span class="pill out">Senza consenso</span>'}<button class="sm ghost" data-delcl="${i}" aria-label="Togli ${c.nome}" style="padding:6px 10px">×</button></label>`).join('')||'<p class="note">Nessun cliente. Aggiungilo qui sopra.</p>'}</div>
+    <div class="list">${S.clienti.map((c,i)=>`<label class="it" style="cursor:pointer"><span class="avatar">${iniziali(c.nome)}</span><span class="grow"><b>${c.nome}</b><span class="muted num">${c.tel||''}</span></span>${c.ok?`<input type="checkbox" id="cl${i}" style="width:22px;height:22px;accent-color:var(--accent)">`:`<span class="pill out" data-okcl="${i}" role="button" tabindex="0">Senza consenso</span>`}<button class="sm ghost" data-delcl="${i}" aria-label="Togli ${c.nome}" style="padding:6px 10px">×</button></label>`).join('')||'<p class="note">Nessun cliente. Aggiungilo qui sopra.</p>'}</div>
     <button class="go" id="inviaWa">Prepara invio su WhatsApp</button>
     ${S.waLinks?`<div class="card stack"><b>Tocca un cliente per aprire WhatsApp col messaggio già scritto</b>${S.waLinks.map(l=>`<a href="${l.url}" target="_blank" rel="noopener" style="display:flex;justify-content:space-between;padding:11px 12px;border-radius:12px;background:var(--accent-soft);color:var(--ink);text-decoration:none;font-weight:700"><span>${l.nome}</span><span class="num">${l.tel}</span></a>`).join('')}<p class="note">Nella versione finale l'invio a tutti parte con un tocco tramite WhatsApp Business.</p></div>`:''}
   </div>`;
@@ -1239,6 +1242,16 @@ function bindClienti(){
     if(!n){toast('Scrivi il nome del cliente');return}if(!/^3\d{8,9}$/.test(t)){toast('Scrivi un numero di cellulare valido');return}
     if(S.clienti.some(c=>c.tel===t)){toast('Numero già presente');return}
     S.clienti.unshift({nome:n,tel:t,tipo:'Cliente',ultimo:'oggi',ok:$('#ncC').checked});S.waLinks=null;render();toast(n+' aggiunto')};
+  const numIT=t=>{t=String(t||'').replace(/[^\d+]/g,'').replace(/^\+?0039/,'').replace(/^\+39/,'').replace(/\D/g,'');if(/^39(3\d{8,9})$/.test(t))t=t.slice(2);return /^3\d{8,9}$/.test(t)?t:''};
+  const importa=lista=>{let n=0,dup=0,nocell=0;lista.forEach(c=>{const tels=(c.tel||[]).map(numIT).filter(Boolean);if(!tels.length){nocell++;return}const t=tels[0];if(S.clienti.some(x=>x.tel===t)){dup++;return}S.clienti.push({nome:(c.nome||'').trim()||t,tel:t,tipo:'Cliente',ultimo:'—',ok:false,rub:1});n++});
+    S.waLinks=null;render();toast(n+' numeri importati'+(dup?' · '+dup+' già presenti':'')+(nocell?' · '+nocell+' senza cellulare':''))};
+  const daVcf=txt=>txt.split(/BEGIN:VCARD/i).slice(1).map(b=>{b=b.replace(/\r?\n[ \t]/g,'');const fn=(b.match(/^FN[^:]*:(.*)$/mi)||[])[1];const nn=(b.match(/^N[^:]*:(.*)$/mi)||[])[1];return{nome:fn||(nn?nn.split(';').slice(0,2).reverse().join(' '):''),tel:[...b.matchAll(/^(?:item\d+\.)?TEL[^:]*:(.*)$/gmi)].map(m=>m[1])}});
+  const daCsv=txt=>txt.split(/\r?\n/).slice(1).map(r=>{const c=r.split(/[;,]/);const tel=c.filter(x=>/\d{7,}/.test(x));const nome=c.filter(x=>x&&!/\d{5,}/.test(x)).slice(0,2).join(' ');return{nome,tel}});
+  $('#ncRub').onclick=async()=>{
+    if('contacts' in navigator&&navigator.contacts.select){try{const r=await navigator.contacts.select(['name','tel'],{multiple:true});importa(r.map(c=>({nome:(c.name||[])[0],tel:c.tel||[]})))}catch(e){toast('Importazione annullata')}return}
+    if(!confirm('Su questo telefono la rubrica non si apre direttamente.\n\nSu iPhone: Contatti → seleziona i contatti → Condividi → Salva su File, poi scegli quel file.\nOppure scegli un file .vcf o .csv esportato dalla rubrica.\n\nScegliere il file adesso?'))return;$('#ncFile').click()};
+  $('#ncFile').onchange=async e=>{let tutti=[];for(const f of e.target.files){const t=await f.text();tutti=tutti.concat(/BEGIN:VCARD/i.test(t)?daVcf(t):daCsv(t))}e.target.value='';importa(tutti)};
+  document.querySelectorAll('[data-okcl]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const c=S.clienti[+b.dataset.okcl];if(!confirm(c.nome+' ha accettato di ricevere le offerte su WhatsApp?'))return;c.ok=true;S.waLinks=null;render()});
   document.querySelectorAll('[data-delcl]').forEach(b=>b.onclick=e=>{e.preventDefault();const c=S.clienti[+b.dataset.delcl];if(!confirm('Togliere '+c.nome+' dalla lista?'))return;S.clienti.splice(+b.dataset.delcl,1);S.waLinks=null;render()});
   $('#tutti').onclick=()=>S.clienti.forEach((c,i)=>{if(c.ok)$('#cl'+i).checked=true});
   $('#inviaWa').onclick=()=>{const t=$('#testoOff').value;const sel=S.clienti.filter((c,i)=>c.ok&&$('#cl'+i).checked);if(!sel.length){toast('Seleziona almeno un cliente');return}
