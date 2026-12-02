@@ -148,8 +148,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .doc-line{display:grid;grid-template-columns:minmax(0,1fr) 52px 76px 60px 32px;gap:6px;align-items:center;margin-bottom:6px}
 .doc-line input,.doc-line select{padding:8px;font-size:13px}
 /* nav */
-nav.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:5}
-nav.bottom button{border:0;border-radius:0;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--muted);font-weight:700;position:relative}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:5}
+nav.bottom button{border:0;border-radius:0;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--muted);font-weight:700;position:relative}
 nav.bottom svg{width:22px;height:22px}
 nav.bottom button.on{color:var(--brand)}
 nav.bottom button.on svg{stroke:var(--accent)}
@@ -223,6 +223,7 @@ nav.bottom button.on svg{stroke:var(--accent)}
   <button data-v="magazzino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/></svg>Magazzino</button>
   <button data-v="crediti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Crediti<span class="badge" id="bCred"></span></button>
   <button data-v="clienti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M17 4.5a3.5 3.5 0 010 7M19 14.8c1.4.9 2.2 2.6 2.5 5.2"/></svg>Offerte</button>
+  <button data-v="documenti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>Documenti</button>
   <button data-v="ordini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>Ordini<span class="badge" id="bOrd"></span></button>
 </nav>
 <input type="file" id="fotoProd" accept="image/*" hidden>
@@ -841,7 +842,7 @@ const OGGI=new Date();
 const GIORNI=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
 const S={view:'cassa',cat:'Tutti',carrello:[],pzBuf:'',pzMolt:0,aiRighe:null,waLinks:null,modal:null,credSel:null,ordini:[],visti:null};
 function applicaStato(st){
-  S.reale=!!st.reale;S.magOn=!!st.magOn;S.cassaC=st.cassa;S.prodotti=conMagazzino(st.mag||{},S.reale);S.crediti=st.crediti;S.clienti=st.clienti;S.incassoOggi=st.incassoOggi;S.scontrini=st.scontrini;S.contanti=st.contanti||0;S.carte=st.carte||0;S.giorno=st.giorno;S.versione=st.versione||1;S.oggi=st.oggi&&st.oggi.g===st.giorno?st.oggi:{g:st.giorno,ore:{},vend:{},rep:{},cred:0};
+  S.reale=!!st.reale;S.magOn=!!st.magOn;S.cassaC=st.cassa;S.documenti=st.documenti||[];S.docSeq=st.docSeq&&st.docSeq.a===new Date().getFullYear()?st.docSeq:{a:new Date().getFullYear(),f:1,n:1,d:1};S.docTab=S.docTab||'Fatture';S.prodotti=conMagazzino(st.mag||{},S.reale);S.crediti=st.crediti;S.clienti=st.clienti;S.incassoOggi=st.incassoOggi;S.scontrini=st.scontrini;S.contanti=st.contanti||0;S.carte=st.carte||0;S.giorno=st.giorno;S.versione=st.versione||1;S.oggi=st.oggi&&st.oggi.g===st.giorno?st.oggi:{g:st.giorno,ore:{},vend:{},rep:{},cred:0};
   if(S.giorno!==isoGiorno(new Date())){S.giorno=isoGiorno(new Date());S.incassoOggi=0;S.scontrini=0;S.contanti=0;S.carte=0;S.oggi={g:S.giorno,ore:{},vend:{},rep:{},cred:0}}
   S.carrello=S.carrello.filter(r=>r.rep||S.prodotti.some(p=>p.id===r.id));
 }
@@ -849,7 +850,7 @@ function applicaOrdini(o){
   S.ordini=Object.keys(o).map(id=>({...o[id],id,righe:(o[id].righe||[]).map(r=>[r.id,r.q])})).sort((a,b)=>b.ts-a.ts);
 }
 const statoDaSalvare=()=>({versione:3,giorno:S.giorno,incassoOggi:Math.round(S.incassoOggi*100)/100,scontrini:S.scontrini,contanti:Math.round((S.contanti||0)*100)/100,carte:Math.round((S.carte||0)*100)/100,
-  reale:!!S.reale,magOn:!!S.magOn,oggi:S.oggi,cassa:S.cassaC,mag:magDa(S.prodotti,S.reale),crediti:S.crediti,clienti:S.clienti});
+  reale:!!S.reale,magOn:!!S.magOn,oggi:S.oggi,cassa:S.cassaC,mag:magDa(S.prodotti,S.reale),crediti:S.crediti,clienti:S.clienti,documenti:S.documenti,docSeq:S.docSeq});
 applicaStato(clone(Store.stato));applicaOrdini(clone(Store.ordini));S.visti=new Set(S.ordini.map(o=>o.id));
 let PID=new Map(),PARR=null;const P=id=>{if(PARR!==S.prodotti||PID.size!==S.prodotti.length){PARR=S.prodotti;PID=new Map(S.prodotti.map(p=>[p.id,p]))}return PID.get(id)};
 const saldo=c=>c.mov.reduce((s,m)=>s+m.v,0);
@@ -1272,16 +1273,28 @@ function vDocumenti(){
   return `<h2>Documenti</h2><p class="sub">Fatture elettroniche, note di credito e documenti di trasporto.</p>
   <div class="stack">
     <div class="tabs">${['Fatture','Note di credito','DDT'].map(t=>`<button class="${S.docTab===t?'on':''}" data-tab="${t}">${t}</button>`).join('')}</div>
-    <button class="primary" id="nuovoDoc">Nuova ${nome}</button>
+    <button class="primary" id="nuovoDoc">${S.docTab==='DDT'?'Nuovo DDT':'Nuova '+nome}</button>
     <div class="list">${lista.map(d=>`<div class="it"><div class="img" style="width:44px;height:44px"><svg viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="1.6" style="width:22px;height:22px"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg></div>
       <div class="grow"><b class="num">${d.n}</b><span class="muted">${d.cliente} · ${d.data}</span></div>
-      <div style="text-align:right"><div class="num" style="font-weight:700">${d.tipo==='DDT'?'':euro(d.tot)}</div><span class="pill ${/Consegn/.test(d.stato)?'ok':/Inviata/.test(d.stato)?'dark':'low'}">${d.stato}</span></div></div>`).join('')||'<p class="note">Nessun documento.</p>'}</div>
-    <p class="note">Le fatture partono verso lo SdI dell'Agenzia delle Entrate tramite un intermediario abilitato.</p>
+      <div style="text-align:right"><div class="num" style="font-weight:700">${d.tipo==='DDT'?'':euro(d.tot)}</div><span class="pill low">${d.stato}</span><div style="margin-top:6px"><button class="sm ghost" data-stdoc="${S.documenti.indexOf(d)}">Stampa</button></div></div></div>`).join('')||'<p class="note">Nessun documento.</p>'}</div>
+    <p class="note">Per ora fatture e note di credito si stampano o si girano al commercialista. L'invio elettronico allo SdI non è ancora attivo.</p>
   </div>`;
 }
 function bindDocumenti(){
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.docTab=b.dataset.tab;render()});
-  $('#nuovoDoc').onclick=()=>{const p=S.prodotti[0];S.modal={doc:{tipo:S.docTab,righe:[{id:p.id,q:2,p:p.prezzo,iva:p.iva}]}};render()};
+  $('#nuovoDoc').onclick=()=>{const p=S.prodotti[0];S.modal={doc:{tipo:S.docTab,righe:[{id:p.id,q:1,p:p.prezzo,iva:p.iva||10}]}};render()};
+  document.querySelectorAll('[data-stdoc]').forEach(b=>b.onclick=()=>stampaDoc(S.documenti[+b.dataset.stdoc]));
+}
+function stampaDoc(d){
+  const imp=(d.righe||[]).reduce((s,r)=>s+r.q*r.p,0),iva=(d.righe||[]).reduce((s,r)=>s+r.q*r.p*r.iva/100,0),ddt=d.tipo==='DDT',segno=d.tipo==='Note di credito'?-1:1;
+  const tit={Fatture:'FATTURA','Note di credito':'NOTA DI CREDITO',DDT:'DOCUMENTO DI TRASPORTO'}[d.tipo];
+  const html='<style>body{font:12px Arial,sans-serif;padding:14mm;color:#000}h1{font-size:18px;margin:0}table{width:100%;border-collapse:collapse;margin-top:14px}td,th{padding:6px 4px;border-bottom:1px solid #ccc;text-align:left}th{font-size:10px;text-transform:uppercase;color:#555}.r{text-align:right}.top{display:flex;justify-content:space-between;gap:20px}.box{border:1px solid #ccc;padding:8px 10px;margin-top:12px}</style>'
+   +'<div class="top"><div><h1>Dolce Caffè</h1></div><div class="r"><b>'+tit+' N. '+d.n+'</b><br>del '+d.data+'</div></div>'
+   +'<div class="box"><b>Destinatario:</b> '+d.cliente+(d.causale?'<br><b>Causale del trasporto:</b> '+d.causale:'')+'</div>'
+   +'<table><thead><tr><th>Descrizione</th><th class="r">Qtà</th>'+(ddt?'':'<th class="r">Prezzo</th><th class="r">IVA</th><th class="r">Importo</th>')+'</tr></thead><tbody>'
+   +(d.righe||[]).map(r=>'<tr><td>'+(P(r.id)?P(r.id).nome:r.d||'')+'</td><td class="r">'+r.q+'</td>'+(ddt?'':'<td class="r">'+euro(r.p)+'</td><td class="r">'+r.iva+'%</td><td class="r">'+euro(r.q*r.p)+'</td>')+'</tr>').join('')+'</tbody></table>'
+   +(ddt?'<p style="margin-top:40px">Firma del conducente ______________________ &nbsp;&nbsp; Firma del destinatario ______________________</p>':'<p class="r" style="margin-top:12px">Imponibile '+euro(segno*imp)+'<br>IVA '+euro(segno*iva)+'<br><b style="font-size:15px">Totale '+euro(segno*(imp+iva))+'</b></p>');
+  stampaFile(d.n.replace(/[^\w]+/g,'-')+'.html',html);
 }
 
 /* ---------- FINESTRE ---------- */
@@ -1302,11 +1315,11 @@ function vModal(){
     <button class="primary" id="stampaOk" style="width:100%;margin-top:12px">Scarica per la stampa</button>`}
   if(m.doc){const d=m.doc;const imp=d.righe.reduce((s,r)=>s+r.q*r.p,0),iva=d.righe.reduce((s,r)=>s+r.q*r.p*r.iva/100,0);
     return `<div class="row"><h2>${{Fatture:'Nuova fattura','Note di credito':'Nuova nota di credito',DDT:'Nuovo DDT'}[d.tipo]}</h2><button class="sm ghost" data-close>Chiudi</button></div>
-    <div class="stack" style="margin-top:10px"><select id="docCli">${S.clienti.map(c=>`<option>${c.nome}</option>`).join('')}</select>
+    <div class="stack" style="margin-top:10px"><select id="docCli">${[...new Set([...S.crediti.map(c=>c.nome),...S.ordini.map(o=>o.cliente),...S.clienti.map(c=>c.nome)])].map(n=>`<option>${n}</option>`).join('')}</select>${d.tipo==='DDT'?'':''}
     <div class="doc-line muted" style="font-size:11px;font-weight:700"><span>Articolo</span><span>Qtà</span><span>Prezzo</span><span>IVA %</span><span></span></div>
     ${d.righe.map((r,i)=>`<div class="doc-line"><select data-f="id" data-i="${i}">${S.prodotti.map(p=>`<option value="${p.id}" ${p.id===r.id?'selected':''}>${p.nome}</option>`).join('')}</select><input class="num" type="number" min="1" data-f="q" data-i="${i}" value="${r.q}"><input class="num" type="number" step="0.01" data-f="p" data-i="${i}" value="${r.p.toFixed(2)}"><select data-f="iva" data-i="${i}">${[4,10,22].map(v=>`<option ${v===r.iva?'selected':''}>${v}</option>`).join('')}</select><button class="sm ghost" data-rl="${i}" aria-label="Togli riga" style="padding:6px">×</button></div>`).join('')}
     <button class="sm ghost" id="addRiga" style="align-self:flex-start">+ Aggiungi riga</button>
-    ${d.tipo!=='DDT'?`<div class="card stack" style="gap:4px;background:var(--soft);border-color:var(--soft)"><div class="row"><span class="muted">Imponibile</span><span class="num">${euro(imp)}</span></div><div class="row"><span class="muted">IVA</span><span class="num">${euro(iva)}</span></div><div class="row"><b>Totale</b><span class="big num" style="font-size:22px">${euro((imp+iva)*(d.tipo==='Note di credito'?-1:1))}</span></div></div>`:`<input value="Vendita" placeholder="Causale del trasporto">`}
+    ${d.tipo!=='DDT'?`<div class="card stack" style="gap:4px;background:var(--soft);border-color:var(--soft)"><div class="row"><span class="muted">Imponibile</span><span class="num">${euro(imp)}</span></div><div class="row"><span class="muted">IVA</span><span class="num">${euro(iva)}</span></div><div class="row"><b>Totale</b><span class="big num" style="font-size:22px">${euro((imp+iva)*(d.tipo==='Note di credito'?-1:1))}</span></div></div>`:`<input id="docCaus" value="Vendita" placeholder="Causale del trasporto">`}
     <button class="go" id="salvaDoc">Emetti</button></div>`}
   if(m==='reale')return `<h2>Iniziare a usarlo davvero?</h2><p class="sub">Si cancellano tutti i dati di prova: incassi, crediti, clienti delle offerte e ordini. Le giacenze partono da zero e si caricano con le fatture o con + e −. Il catalogo e le foto restano. Vale per telefono e tablet collegati.</p><div class="row" style="gap:8px"><button class="ghost" data-close style="flex:1">Annulla</button><button class="primary" id="realeOk" style="flex:1.4">Sì, parti da zero</button></div>`;
   if(m==='ripristino')return `<h2>Ripristinare i dati demo?</h2><p class="sub">Tornano magazzino, crediti, clienti e ordini di esempio. Le prove fatte finora vengono cancellate.</p><div class="row" style="gap:8px"><button class="ghost" data-close style="flex:1">Annulla</button><button class="primary" id="ripOk" style="flex:1.4">Ripristina</button></div>`;
@@ -1343,8 +1356,10 @@ function bindModal(){
     document.querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>{d.righe.splice(+b.dataset.rl,1);render()});
     $('#addRiga').onclick=()=>{const p=S.prodotti[0];d.righe.push({id:p.id,q:1,p:p.prezzo,iva:p.iva});render()};
     $('#salvaDoc').onclick=()=>{const tot=d.righe.reduce((s,r)=>s+r.q*r.p*(1+r.iva/100),0);
-      const n=d.tipo==='Fatture'?'FT 2026/'+(S.docSeq.f++):d.tipo==='DDT'?'DDT 2026/'+(S.docSeq.d++):'NC 2026/'+String(S.docSeq.n++).padStart(2,'0');
-      S.documenti.unshift({tipo:d.tipo,n,data:'04/11/2026',cliente:$('#docCli').value,tot:d.tipo==='DDT'?0:d.tipo==='Note di credito'?-tot:tot,stato:d.tipo==='DDT'?'Da consegnare':'Inviata SdI'});S.modal=null;render();toast(n+' emesso')}}
+      if(!d.righe.length){toast('Aggiungi almeno una riga');return}const a=S.docSeq.a;
+      const n=d.tipo==='Fatture'?'FT '+(S.docSeq.f++)+'/'+a:d.tipo==='DDT'?'DDT '+(S.docSeq.d++)+'/'+a:'NC '+(S.docSeq.n++)+'/'+a;
+      const doc={tipo:d.tipo,n,data:new Date().toLocaleDateString('it-IT'),cliente:$('#docCli').value,causale:d.tipo==='DDT'?($('#docCaus')||{}).value:'',righe:d.righe.map(r=>({id:r.id,q:r.q,p:r.p,iva:r.iva})),tot:Math.round((d.tipo==='DDT'?0:d.tipo==='Note di credito'?-tot:tot)*100)/100,stato:d.tipo==='DDT'?'Da consegnare':'Da inviare al commercialista'};
+      S.documenti.unshift(doc);S.modal=null;render();toast(n+' emesso');stampaDoc(doc)}}
 }
 
 /* ---------- RENDER ---------- */
@@ -1488,7 +1503,7 @@ function bindAndamento(){
   aggiornaSync();
 }
 
-const V={andamento:[vAndamento,bindAndamento],cassa:[vCassa,bindCassa],magazzino:[vMagazzino,bindMagazzino],crediti:[vCrediti,bindCrediti],clienti:[vClienti,bindClienti],ordini:[vOrdini,bindOrdini]};
+const V={andamento:[vAndamento,bindAndamento],cassa:[vCassa,bindCassa],magazzino:[vMagazzino,bindMagazzino],crediti:[vCrediti,bindCrediti],clienti:[vClienti,bindClienti],ordini:[vOrdini,bindOrdini],documenti:[vDocumenti,bindDocumenti]};
 function render(){
   $('#view').innerHTML=V[S.view][0]();V[S.view][1]();
   document.querySelectorAll('.sheet-back').forEach(e=>e.remove());
