@@ -148,6 +148,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .doc-line{display:grid;grid-template-columns:minmax(0,1fr) 52px 76px 60px 32px;gap:6px;align-items:center;margin-bottom:6px}
 .doc-line input,.doc-line select{padding:8px;font-size:13px}
 /* nav */
+header.top .gsync{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;margin-top:2px}header.top .gsync i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
 nav.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:5}
 nav.bottom button{border:0;border-radius:0;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--muted);font-weight:700;position:relative}
 nav.bottom svg{width:22px;height:22px}
@@ -212,7 +213,7 @@ nav.bottom button.on svg{stroke:var(--accent)}
 <div class="app">
   <header class="top">
     <div class="logo"><div class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9h13v5a5 5 0 01-5 5H9a5 5 0 01-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 010 5H17"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/></svg></div>
-      <div><b>Dolce Caffè</b><span id="oggi">Ciao Daniel</span></div></div>
+      <div><b>Dolce Caffè</b><span id="oggi">Ciao Daniel</span><span class="gsync" data-sync data-codice role="button" tabindex="0"></span></div></div>
     <button class="kpi-btn" id="goKpi" aria-label="Andamento del negozio"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/></svg>Andamento</button>
   </header>
   <main id="view"></main>
@@ -586,7 +587,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
   <header class="topbar">
     <div class="logo"><div class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9h13v5a5 5 0 01-5 5H9a5 5 0 01-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 010 5H17"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/></svg></div><div><b>Dolce Caffè</b><span>Ordini agenti</span></div></div>
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="Cerca articolo, codice o categoria" aria-label="Cerca articolo"></label>
-    <div class="me"><span class="sync" data-sync></span><span class="user" id="user"></span><button id="esci" class="esci">Esci</button></div>
+    <div class="me"><span class="sync" data-sync data-codice role="button" tabindex="0" style="cursor:pointer"></span><span class="user" id="user"></span><button id="esci" class="esci">Esci</button></div>
   </header>
   <div class="main">
     <nav class="side" id="side"></nav>
@@ -831,6 +832,10 @@ function aggiornaSync(){
     el.title=Store.mode==='live'||Store.mode==='cloud'?'Telefono e tablet vedono gli stessi dati':'Le modifiche restano salvate su questo dispositivo';
   });
 }
+document.addEventListener('click',e=>{const el=e.target.closest('[data-codice]');if(!el)return;
+  const c=prompt('Codice negozio (lo trovi nel link, dopo c=). Lascia vuoto per non cambiare.',Cloud.chiave());
+  if(c===null||!c.trim())return;const k=c.trim().toUpperCase();LS.set('dc.chiave',k);
+  const u=new URL(location.href);u.searchParams.set('c',k);location.href=u.pathname+u.search});
 function avvisa(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
 const KEY={fn:null};document.addEventListener('keydown',e=>{KEY.fn&&KEY.fn(e)});
 
