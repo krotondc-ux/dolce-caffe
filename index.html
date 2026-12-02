@@ -1976,7 +1976,7 @@ function cambiaModalita(m){
   const root=document.getElementById('root');root.innerHTML='';root.className='modo-'+m;
   root.appendChild(document.getElementById(m==='T'?'tplT':m==='C'?'tplC':'tplG').content.cloneNode(true));
   document.title=m==='C'?'Cassa Dolce Caffè':m==='T'?'Ordini Dolce Caffè':'Dolce Caffè';
-  try{const u=new URL(location.href);u.searchParams.set('app',{G:'gestionale',T:'tablet',C:'cassa'}[m]);history.replaceState(null,'',u.pathname+u.search)}catch(e){}
+  try{const u=new URL(location.href);u.searchParams.set('app',{G:'gestionale',T:'tablet',C:'cassa'}[m]);const k=Cloud.chiave();if(k)u.searchParams.set('c',k);history.replaceState(null,'',u.pathname+u.search)}catch(e){}
   scrollTo(0,0);
   (m==='T'?startT:m==='C'?startC:startG)();
 }
@@ -1989,7 +1989,7 @@ function cambiaModalita(m){
   try{const u=new URL(location.href),c=u.searchParams.get('c'),a=u.searchParams.get('app');
     if(c)LS.set('dc.chiave',c.trim().toUpperCase());
     if(a==='cassa')mLink='C';else if(a==='gestionale')mLink='G';else if(a==='tablet')mLink='T';
-    if(c){u.searchParams.delete('c');history.replaceState(null,'',u.pathname+u.search)}}catch(e){}
+    }catch(e){}
   Store.start();
   let m=mLink;if(!m)try{m=localStorage.getItem('dc.modalita')}catch(e){}
   if(m==='G'||m==='T'||m==='C')cambiaModalita(m);else mostraScelta();
