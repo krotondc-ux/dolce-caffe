@@ -645,6 +645,8 @@ function ordiniDemo(){
 
 /* ---------- CATALOGO (listino GM 2000) ---------- */
 let CAT=[],CATID=new Map(),CATCOD=new Map();
+/* i prezzi del listino sono IVA compresa: per ordini, fatture, note di credito e DDT si lavora su imponibile + IVA */
+const aliq=p=>p&&p.iva!=null?+p.iva:10,netto=p=>p?Math.round(p.prezzo/(1+aliq(p)/100)*100)/100:0;
 const titolo=n=>n.toLowerCase().split(' ').map(w=>/\d/.test(w)||w.length<2?w:w[0].toUpperCase()+w.slice(1)).join(' ');
 function caricaCatalogo(arr){
   CAT=arr.map(r=>({id:r[0],cod:r[1],nomeU:r[2],nome:titolo(r[2]),prezzo:r[3],iva:r[4],cat:r[5],img:r[6]|0}));
@@ -1259,7 +1261,7 @@ function bindClienti(){
 }
 
 /* ---------- ORDINI ---------- */
-const totOrd=o=>o.righe.reduce((s,[id,q])=>s+P(id).prezzo*q,0);
+const totOrd=o=>o.righe.reduce((s,[id,q])=>s+netto(P(id))*q,0),ivaOrd=o=>o.righe.reduce((s,[id,q])=>s+netto(P(id))*q*aliq(P(id))/100,0);
 function vOrdini(){
   const reps=[...new Set(S.ordini.map(o=>o.rapp))];
   return `<h2>Ordini dei rappresentanti</h2><p class="sub">Arrivano dal tablet. Ogni rappresentante entra con nome e PIN, così sai chi ha preso l'ordine e per quale cliente.</p>
@@ -1303,7 +1305,7 @@ function vDocumenti(){
 }
 function bindDocumenti(){
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.docTab=b.dataset.tab;render()});
-  $('#nuovoDoc').onclick=()=>{const p=S.prodotti[0];S.modal={doc:{tipo:S.docTab,righe:[{id:p.id,q:1,p:p.prezzo,iva:p.iva||10}]}};render()};
+  $('#nuovoDoc').onclick=()=>{const p=S.prodotti[0];S.modal={doc:{tipo:S.docTab,righe:[{id:p.id,q:1,p:netto(p),iva:aliq(p)}]}};render()};
   document.querySelectorAll('[data-stdoc]').forEach(b=>b.onclick=()=>stampaDoc(S.documenti[+b.dataset.stdoc]));
   $('#datiAz').onclick=()=>{S.modal='azienda';render()};
   $('#rubrica').onclick=()=>{S.modal='rubrica';render()};
@@ -1323,8 +1325,8 @@ function stampaDoc(d){
   const html='<style>body{font:12px Arial,sans-serif;padding:14mm;color:#000}h1{font-size:18px;margin:0}table{width:100%;border-collapse:collapse;margin-top:14px}td,th{padding:6px 4px;border-bottom:1px solid #ccc;text-align:left}th{font-size:10px;text-transform:uppercase;color:#555}.r{text-align:right}.top{display:flex;justify-content:space-between;gap:20px}.box{border:1px solid #ccc;padding:8px 10px;margin-top:12px}</style>'
    +'<div class="top"><div>'+(az?'<h1>'+esc(az.rs)+'</h1>'+esc(indirizzo(az))+'<br>P.IVA '+esc(az.piva)+(az.cf&&az.cf!==az.piva?' · C.F. '+esc(az.cf):'')+(az.tel?'<br>Tel. '+esc(az.tel):'')+(az.email?' · '+esc(az.email):''):'<h1>Dolce Caffè</h1>')+'</div><div class="r"><b>'+tit+' N. '+d.n+'</b><br>del '+d.data+'</div></div>'
    +'<div class="box"><b>'+(ddt?'Destinatario':'Cliente')+':</b> '+esc(d.cliente)+(cl?(indirizzo(cl)?'<br>'+esc(indirizzo(cl)):'')+(cl.piva?'<br>P.IVA '+esc(cl.piva):'')+(cl.cf&&cl.cf!==cl.piva?' · C.F. '+esc(cl.cf):'')+(!ddt&&(cl.sdi||cl.pec)?'<br>'+(cl.sdi?'Codice destinatario '+esc(cl.sdi):'PEC '+esc(cl.pec)):''):'')+(d.causale?'<br><b>Causale del trasporto:</b> '+esc(d.causale):'')+(ddt&&cl&&indirizzo(cl)?'<br><b>Luogo di destinazione:</b> '+esc(indirizzo(cl)):'')+'</div>'
-   +'<table><thead><tr><th>Descrizione</th><th class="r">Qtà</th>'+(ddt?'':'<th class="r">Prezzo</th><th class="r">IVA</th><th class="r">Importo</th>')+'</tr></thead><tbody>'
-   +(d.righe||[]).map(r=>'<tr><td>'+(P(r.id)?P(r.id).nome:r.d||'')+'</td><td class="r">'+r.q+'</td>'+(ddt?'':'<td class="r">'+euro(r.p)+'</td><td class="r">'+r.iva+'%</td><td class="r">'+euro(r.q*r.p)+'</td>')+'</tr>').join('')+'</tbody></table>'
+   +'<table><thead><tr><th>Descrizione</th><th class="r">Qtà</th>'+(ddt?'':'<th class="r">Prezzo netto</th><th class="r">IVA</th><th class="r">Imponibile</th>')+'</tr></thead><tbody>'
+   +(d.righe||[]).map(r=>'<tr><td>'+(P(r.id)?P(r.id).nome:r.d||'')+'</td><td class="r">'+r.q+'</td>'+(ddt?'':'<td class="r">'+euro(r.p)+'</td><td class="r">'+(r.iva?r.iva+'%':'Esente')+'</td><td class="r">'+euro(r.q*r.p)+'</td>')+'</tr>').join('')+'</tbody></table>'
    +(ddt?'<p style="margin-top:40px">Firma del conducente ______________________ &nbsp;&nbsp; Firma del destinatario ______________________</p>':'<p class="r" style="margin-top:12px">Imponibile '+euro(segno*imp)+'<br>IVA '+euro(segno*iva)+'<br><b style="font-size:15px">Totale '+euro(segno*(imp+iva))+'</b></p>'+(az&&az.iban?'<p>Pagamento con bonifico: IBAN '+esc(az.iban)+'</p>':''));
   stampaFile(d.n.replace(/[^\w]+/g,'-')+'.html',html);
 }
@@ -1342,8 +1344,8 @@ function vModal(){
     return `<div class="row"><h2>Stampa ordine</h2><button class="sm ghost" data-close>Chiudi</button></div>
     <div class="sheet" style="margin-top:10px"><div class="row" style="align-items:flex-start"><div><b style="font-size:17px">Dolce Caffè</b><div class="muted">Ordine cliente</div></div><div class="r"><b class="num">${o.n}</b><div class="muted">${quando(o.ts)}</div></div></div>
     <p style="margin:12px 0 0"><b>Cliente:</b> ${o.cliente}<br><b>Ordine preso da:</b> ${o.rapp} (accesso con PIN)<br><b>Pagamento:</b> ${o.pag}${o.consegna?'<br><b>Consegna:</b> '+new Date(o.consegna).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}):''}${o.note?'<br><b>Note:</b> '+o.note:''}</p>
-    <table><thead><tr><th>Articolo</th><th class="r">Qtà</th><th class="r">Prezzo</th><th class="r">Totale</th></tr></thead><tbody>${o.righe.map(([id,q])=>`<tr><td>${P(id).nome}</td><td class="r num">${q}</td><td class="r num">${euro(P(id).prezzo)}</td><td class="r num">${euro(P(id).prezzo*q)}</td></tr>`).join('')}</tbody></table>
-    <p class="r" style="margin:12px 0 0"><b>Imponibile <span class="num">${euro(totOrd(o))}</span></b></p></div>
+    <table><thead><tr><th>Articolo</th><th class="r">Qtà</th><th class="r">Prezzo netto</th><th class="r">IVA</th><th class="r">Imponibile</th></tr></thead><tbody>${o.righe.map(([id,q])=>`<tr><td>${P(id).nome}</td><td class="r num">${q}</td><td class="r num">${euro(netto(P(id)))}</td><td class="r num">${aliq(P(id))}%</td><td class="r num">${euro(netto(P(id))*q)}</td></tr>`).join('')}</tbody></table>
+    <p class="r" style="margin:12px 0 0">Imponibile <span class="num">${euro(totOrd(o))}</span><br>IVA <span class="num">${euro(ivaOrd(o))}</span><br><b>Totale <span class="num">${euro(totOrd(o)+ivaOrd(o))}</span></b></p></div>
     <button class="primary" id="stampaOk" style="width:100%;margin-top:12px">Scarica per la stampa</button>`}
   if(m==='azienda')return `<div class="row"><h2>Dati di Dolce Caffè</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">Si inseriscono una volta e restano salvati per tutte le fatture e i DDT.</p><div class="stack" style="gap:4px">${formCampi(CAMPI_AZ,S.azienda)}<button class="primary" id="salvaAz" style="margin-top:12px">Salva</button></div>`;
   if(m==='rubrica')return `<div class="row"><h2>Clienti da fatturare</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">Salvati una volta, poi si scelgono quando fai una fattura o un DDT.</p>
@@ -1354,8 +1356,8 @@ function vModal(){
   if(m.doc){const d=m.doc;const imp=d.righe.reduce((s,r)=>s+r.q*r.p,0),iva=d.righe.reduce((s,r)=>s+r.q*r.p*r.iva/100,0);
     return `<div class="row"><h2>${{Fatture:'Nuova fattura','Note di credito':'Nuova nota di credito',DDT:'Nuovo DDT'}[d.tipo]}</h2><button class="sm ghost" data-close>Chiudi</button></div>
     <div class="stack" style="margin-top:10px"><div class="row" style="gap:8px"><select id="docCli" style="flex:1">${S.anag.length?`<optgroup label="Clienti salvati">${S.anag.map(c=>`<option value="a${c.id}" ${d.cli==='a'+c.id?'selected':''}>${esc(c.rs)}</option>`).join('')}</optgroup>`:''}<optgroup label="Altri clienti (senza dati fiscali)">${[...new Set([...S.crediti.map(c=>c.nome),...S.ordini.map(o=>o.cliente)])].filter(n=>!S.anag.some(a=>a.rs===n)).map(n=>`<option value="n:${esc(n)}" ${d.cli==='n:'+n?'selected':''}>${esc(n)}</option>`).join('')}</optgroup></select><button class="sm ghost" id="docNuovoCli">+ Nuovo</button></div>
-    <div class="doc-line muted" style="font-size:11px;font-weight:700"><span>Articolo</span><span>Qtà</span><span>Prezzo</span><span>IVA %</span><span></span></div>
-    ${d.righe.map((r,i)=>`<div class="doc-line"><select data-f="id" data-i="${i}">${S.prodotti.map(p=>`<option value="${p.id}" ${p.id===r.id?'selected':''}>${p.nome}</option>`).join('')}</select><input class="num" type="number" min="1" data-f="q" data-i="${i}" value="${r.q}"><input class="num" type="number" step="0.01" data-f="p" data-i="${i}" value="${r.p.toFixed(2)}"><select data-f="iva" data-i="${i}">${[4,10,22].map(v=>`<option ${v===r.iva?'selected':''}>${v}</option>`).join('')}</select><button class="sm ghost" data-rl="${i}" aria-label="Togli riga" style="padding:6px">×</button></div>`).join('')}
+    <div class="doc-line muted" style="font-size:11px;font-weight:700"><span>Articolo</span><span>Qtà</span><span>Prezzo netto</span><span>IVA %</span><span></span></div>
+    ${d.righe.map((r,i)=>`<div class="doc-line"><select data-f="id" data-i="${i}">${S.prodotti.map(p=>`<option value="${p.id}" ${p.id===r.id?'selected':''}>${p.nome}</option>`).join('')}</select><input class="num" type="number" min="1" data-f="q" data-i="${i}" value="${r.q}"><input class="num" type="number" step="0.01" data-f="p" data-i="${i}" value="${r.p.toFixed(2)}"><select data-f="iva" data-i="${i}">${[0,4,5,10,22].map(v=>`<option value="${v}" ${v===r.iva?'selected':''}>${v||'Es.'}</option>`).join('')}</select><button class="sm ghost" data-rl="${i}" aria-label="Togli riga" style="padding:6px">×</button></div>`).join('')}
     <button class="sm ghost" id="addRiga" style="align-self:flex-start">+ Aggiungi riga</button>
     ${d.tipo!=='DDT'?`<div class="card stack" style="gap:4px;background:var(--soft);border-color:var(--soft)"><div class="row"><span class="muted">Imponibile</span><span class="num">${euro(imp)}</span></div><div class="row"><span class="muted">IVA</span><span class="num">${euro(iva)}</span></div><div class="row"><b>Totale</b><span class="big num" style="font-size:22px">${euro((imp+iva)*(d.tipo==='Note di credito'?-1:1))}</span></div></div>`:`<input id="docCaus" value="Vendita" placeholder="Causale del trasporto">`}
     <button class="go" id="salvaDoc">Emetti</button></div>`}
@@ -1400,9 +1402,9 @@ function bindModal(){
   if(m&&m.doc){const d=m.doc;
     const sel=$('#docCli');if(!d.cli)d.cli=sel.value;sel.onchange=()=>{d.cli=sel.value};
     $('#docNuovoCli').onclick=()=>{S.modal={anagEdit:-1,ritorno:d};render()};
-    document.querySelectorAll('[data-f]').forEach(el=>el.onchange=()=>{const r=d.righe[+el.dataset.i];if(el.dataset.f==='id'){r.id=+el.value;r.p=P(r.id).prezzo;r.iva=P(r.id).iva}else r[el.dataset.f]=+el.value;render()});
+    document.querySelectorAll('[data-f]').forEach(el=>el.onchange=()=>{const r=d.righe[+el.dataset.i];if(el.dataset.f==='id'){r.id=+el.value;r.p=netto(P(r.id));r.iva=aliq(P(r.id))}else r[el.dataset.f]=+el.value;render()});
     document.querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>{d.righe.splice(+b.dataset.rl,1);render()});
-    $('#addRiga').onclick=()=>{const p=S.prodotti[0];d.righe.push({id:p.id,q:1,p:p.prezzo,iva:p.iva});render()};
+    $('#addRiga').onclick=()=>{const p=S.prodotti[0];d.righe.push({id:p.id,q:1,p:netto(p),iva:aliq(p)});render()};
     $('#salvaDoc').onclick=()=>{const tot=d.righe.reduce((s,r)=>s+r.q*r.p*(1+r.iva/100),0);
       if(!d.righe.length){toast('Aggiungi almeno una riga');return}const a=S.docSeq.a;
       const an=d.cli&&d.cli[0]==='a'?S.anag.find(c=>'a'+c.id===d.cli):null,nomeCli=an?an.rs:(d.cli||'').slice(2);
@@ -1602,7 +1604,7 @@ const A=id=>AID.get(id);
 const RAPP=[{nome:'Gino',zona:'Rappresentante Dolce Caffè',pin:'1234'}];
 const S={rapp:null,scelto:0,pin:'',cliente:0,cat:'Tutti',q:{},modal:null,n:48};
 function aggiornaDaStato(st){
-  ART=conMagazzino(st.mag||{},!!st.reale).map(p=>({...p,disp:st.magOn?p.qta:Infinity,sub:'',um:'pz'}));AID=new Map(ART.map(a=>[a.id,a]));
+  ART=conMagazzino(st.mag||{},!!st.reale).map(p=>({...p,lordo:p.prezzo,prezzo:netto(p),iva:aliq(p),disp:st.magOn?p.qta:Infinity,sub:'',um:'pz'}));AID=new Map(ART.map(a=>[a.id,a]));
   CLIENTI.forEach(c=>{const cr=(st.crediti||[]).find(x=>x.nome===c.nome);c.debito=cr?Math.max(0,Math.round(saldoDi(cr)*100)/100):0});
   Object.keys(S.q).forEach(id=>{const a=A(+id);if(a&&S.q[id]>a.disp)S.q[id]=Math.max(0,a.disp)});
 }
@@ -1667,7 +1669,7 @@ function grid(){
 }
 function setQ(id,v){const a=A(id);v=Math.max(0,v);if(v>a.disp){toast('Disponibili solo '+a.disp+' '+a.nome.toLowerCase());v=a.disp}S.q[id]=v;grid();cart()}
 function cart(){
-  const r=righe(),imp=imponibile(),iva=r.reduce((s,a)=>s+a.prezzo*S.q[a.id]*(a.iva||10)/100,0);
+  const r=righe(),imp=imponibile(),iva=r.reduce((s,a)=>s+a.prezzo*S.q[a.id]*a.iva/100,0);
   const pezzi=r.reduce((s,a)=>s+S.q[a.id],0);
   $('#cart').innerHTML=`<div class="top"><h2>Ordine</h2><span style="color:var(--muted);font-size:13px">${pezzi} pezzi</span></div>
     <div class="lines">${r.length?r.map(a=>`<div class="line"><div class="thumb">${pack(a)}</div><div><b>${a.nome} ${a.sub}</b><div class="mini"><button data-c="${a.id}" data-d="-1" aria-label="Meno">−</button><span>${S.q[a.id]}</span><button data-c="${a.id}" data-d="1" aria-label="Più">+</button></div></div><span class="num" style="font-weight:600">${euro(a.prezzo*S.q[a.id])}</span></div>`).join(''):'<p class="empty">Nessun articolo.<br>Tocca “Aggiungi” sulle schede del catalogo.</p>'}
@@ -1684,7 +1686,7 @@ function modal(){
   const d=document.createElement('div');d.className='back';const c=CLIENTI[S.cliente];let h='';
   if(S.modal==='clienti')h=`<h3>Scegli il cliente</h3><p class="sub">Clienti della tua zona</p><input id="qc" placeholder="Cerca per nome o città" style="margin-bottom:6px"><div class="clist">${CLIENTI.map((c,i)=>`<button data-cl="${i}" data-t="${(c.nome+c.citta).toLowerCase()}"><span class="avatar">${iniziali(c.nome)}</span><span style="flex:1"><b>${c.nome}</b><span style="color:var(--muted);font-size:13px">${c.citta} · ${c.pag}</span></span>${c.debito>0?`<span class="pill out">${euro(c.debito)}</span>`:''}</button>`).join('')}</div>`;
   if(S.modal==='conferma'){const imp=imponibile();h=`<h3>Conferma ordine</h3><p class="sub">Per <b style="color:var(--ink)">${c.nome}</b> · ${c.citta} · inviato da <b style="color:var(--ink)">${S.rapp.nome}</b></p>
-    <div class="rec">${righe().map(a=>`<div><span>${S.q[a.id]} × ${a.nome} ${a.sub}</span><span class="num">${euro(a.prezzo*S.q[a.id])}</span></div>`).join('')}<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:800;color:var(--ink)"><span>Imponibile</span><span class="num">${euro(imp)}</span></div></div>
+    <div class="rec">${righe().map(a=>`<div><span>${S.q[a.id]} × ${a.nome} ${a.sub}</span><span class="num">${euro(a.prezzo*S.q[a.id])}</span></div>`).join('')}<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:800;color:var(--ink)"><span>Imponibile</span><span class="num">${euro(imp)}</span></div><div><span>IVA</span><span class="num">${euro(righe().reduce((s,a)=>s+a.prezzo*S.q[a.id]*a.iva/100,0))}</span></div><div style="font-weight:800;color:var(--ink)"><span>Totale</span><span class="num">${euro(imp+righe().reduce((s,a)=>s+a.prezzo*S.q[a.id]*a.iva/100,0))}</span></div></div>
     <div class="form"><label>Consegna<input type="date" id="cons" value="${oggiIso}"></label><label>Pagamento<select id="pag">${['Contanti','Bonifico','RiBa 30 gg','Assegno'].map(p=>`<option ${p===c.pag?'selected':''}>${p}</option>`).join('')}</select></label>
     <label class="full">Note per il magazzino<textarea id="note" rows="2" placeholder="Es. scaricare dal retro"></textarea></label></div>
     ${c.debito>0?`<p class="rec" style="background:var(--bad-soft);color:var(--bad);font-weight:700">Attenzione: il cliente ha ${euro(c.debito)} da saldare.</p>`:''}
@@ -1764,7 +1766,7 @@ function bufVal(){if(!S.buf)return null;if(S.buf.includes(','))return parseFloat
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 const cassetto=()=>C().fondo+C().contanti-C().prelievi+C().versamenti;
 const ora=()=>new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
-const ivaDi=p=>p.iva||10;
+const ivaDi=p=>aliq(p);
 
 /* ---------- vendita ---------- */
 function addProd(id){const p=P(id);if(!p)return;const q=S.mul||1;
