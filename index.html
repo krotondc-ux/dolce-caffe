@@ -1983,7 +1983,7 @@ function cambiaModalita(m){
   document.title=m==='C'?'Cassa Dolce Caffè':m==='T'?'Ordini Dolce Caffè':'Dolce Caffè';
   try{const u=new URL(location.href);u.searchParams.set('app',{G:'gestionale',T:'tablet',C:'cassa'}[m]);const k=Cloud.chiave();if(k)u.searchParams.set('c',k);history.replaceState(null,'',u.pathname+u.search)}catch(e){}
   scrollTo(0,0);
-  (m==='T'?startT:m==='C'?startC:startG)();
+  (m==='T'?startT:m==='C'?startC:startG)();aggiornaSync();
 }
 (async function(){
   const root=document.getElementById('root');
