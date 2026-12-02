@@ -200,6 +200,23 @@ nav.bottom button.on svg{stroke:var(--accent)}
 .sheet-back{position:fixed;inset:0;background:rgba(28,23,20,.35);z-index:15;display:flex;align-items:flex-end;justify-content:center}
 .modal{background:#fff;width:100%;max-width:600px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
 @media (max-width:380px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* computer: menu laterale e pagina larga */
+@media (min-width:1000px){
+  nav.bottom{top:0;right:auto;width:220px;border-top:0;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;padding:96px 12px 20px;background:#fff}
+  nav.bottom button{flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;border-radius:12px;font-size:15px}
+  nav.bottom button.on{background:var(--soft)}
+  .badge{position:static;margin-left:auto}
+  .app{max-width:1180px;margin:0 0 0 220px;padding:22px 40px 40px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+  .toast{bottom:28px;left:calc(50% + 110px)}
+  .sheet-back{align-items:center}
+  .modal{max-width:760px;border-radius:22px;padding:22px 26px}
+  h2{font-size:24px}
+}
+@media (min-width:1500px){.app{margin-left:calc(220px + (100vw - 220px - 1180px)/2)}}
+
 @media (prefers-reduced-motion:no-preference){.toast{animation:pop .2s ease-out}@keyframes pop{from{opacity:0;transform:translate(-50%,8px)}}.modal{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.5}}}
 
 @media print{
@@ -1273,12 +1290,17 @@ function vOrdini(){
     <div class="thumbs">${o.righe.map(([id,q])=>`<div class="img" title="${q} × ${P(id).nome}">${pack(P(id))}</div>`).join('')}<span class="muted" style="align-self:center">${o.righe.reduce((s,r)=>s+r[1],0)} pezzi</span></div>
     ${o.note?`<div class="note">${o.note}</div>`:''}
     <div class="row"><span class="num" style="font-weight:700">${euro(totOrd(o))} <span class="muted">+ IVA</span></span>
-      <span style="display:flex;gap:6px"><button class="sm ghost" data-st="${i}">Stampa</button>${o.stato!=='Evaso'?`<button class="sm go" data-ev="${i}">Evadi</button>`:''}</span></div>
+      <span style="display:flex;gap:6px"><button class="sm ghost" data-st="${i}">Stampa DDT</button>${o.stato!=='Evaso'?`<button class="sm go" data-ev="${i}">Evadi</button>`:''}</span></div>
   </div>`).join('')}</div>`;
 }
 function bindOrdini(){
   document.querySelectorAll('[data-fr]').forEach(b=>b.onclick=()=>{S.filtroRapp=b.dataset.fr;render()});
-  document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{S.modal={stampa:+b.dataset.st};render()});
+  document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const o=S.ordini[+b.dataset.st];
+    let d=o.ddt&&S.documenti.find(x=>x.n===o.ddt);
+    if(!d){const a=S.docSeq.a,an=S.anag.find(c=>c.rs.toLowerCase()===String(o.cliente).toLowerCase());
+      d={tipo:'DDT',n:'DDT '+(S.docSeq.d++)+'/'+a,data:new Date().toLocaleDateString('it-IT'),cliente:o.cliente,cli:an?{...an}:null,az:S.azienda?{...S.azienda}:null,causale:'Vendita',rif:o.n+' · '+o.rapp+(o.pag?' · '+o.pag:''),righe:o.righe.filter(([id])=>P(id)).map(([id,q])=>({id,q,p:netto(P(id)),iva:aliq(P(id))})),tot:0,stato:'Da consegnare'};
+      S.documenti.unshift(d);o.ddt=d.n;Store.salvaOrdine(o.id,ordineDoc(o));render();toast(d.n+' creato da '+o.n)}
+    stampaDoc(d)});
   document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{const o=S.ordini[+b.dataset.ev];
     const manca=S.magOn?o.righe.filter(([id,q])=>P(id)&&P(id).qta<q):[];
     if(S.magOn)o.righe.forEach(([id,q])=>{if(P(id))P(id).qta=Math.max(0,P(id).qta-q)});o.stato='Evaso';o.evasoIl=Date.now();
@@ -1324,9 +1346,9 @@ function stampaDoc(d){
   const tit={Fatture:'FATTURA','Note di credito':'NOTA DI CREDITO',DDT:'DOCUMENTO DI TRASPORTO'}[d.tipo];
   const html='<style>body{font:12px Arial,sans-serif;padding:14mm;color:#000}h1{font-size:18px;margin:0}table{width:100%;border-collapse:collapse;margin-top:14px}td,th{padding:6px 4px;border-bottom:1px solid #ccc;text-align:left}th{font-size:10px;text-transform:uppercase;color:#555}.r{text-align:right}.top{display:flex;justify-content:space-between;gap:20px}.box{border:1px solid #ccc;padding:8px 10px;margin-top:12px}</style>'
    +'<div class="top"><div>'+(az?'<h1>'+esc(az.rs)+'</h1>'+esc(indirizzo(az))+'<br>P.IVA '+esc(az.piva)+(az.cf&&az.cf!==az.piva?' · C.F. '+esc(az.cf):'')+(az.tel?'<br>Tel. '+esc(az.tel):'')+(az.email?' · '+esc(az.email):''):'<h1>Dolce Caffè</h1>')+'</div><div class="r"><b>'+tit+' N. '+d.n+'</b><br>del '+d.data+'</div></div>'
-   +'<div class="box"><b>'+(ddt?'Destinatario':'Cliente')+':</b> '+esc(d.cliente)+(cl?(indirizzo(cl)?'<br>'+esc(indirizzo(cl)):'')+(cl.piva?'<br>P.IVA '+esc(cl.piva):'')+(cl.cf&&cl.cf!==cl.piva?' · C.F. '+esc(cl.cf):'')+(!ddt&&(cl.sdi||cl.pec)?'<br>'+(cl.sdi?'Codice destinatario '+esc(cl.sdi):'PEC '+esc(cl.pec)):''):'')+(d.causale?'<br><b>Causale del trasporto:</b> '+esc(d.causale):'')+(ddt&&cl&&indirizzo(cl)?'<br><b>Luogo di destinazione:</b> '+esc(indirizzo(cl)):'')+'</div>'
-   +'<table><thead><tr><th>Descrizione</th><th class="r">Qtà</th>'+(ddt?'':'<th class="r">Prezzo netto</th><th class="r">IVA</th><th class="r">Imponibile</th>')+'</tr></thead><tbody>'
-   +(d.righe||[]).map(r=>'<tr><td>'+(P(r.id)?P(r.id).nome:r.d||'')+'</td><td class="r">'+r.q+'</td>'+(ddt?'':'<td class="r">'+euro(r.p)+'</td><td class="r">'+(r.iva?r.iva+'%':'Esente')+'</td><td class="r">'+euro(r.q*r.p)+'</td>')+'</tr>').join('')+'</tbody></table>'
+   +'<div class="box"><b>'+(ddt?'Destinatario':'Cliente')+':</b> '+esc(d.cliente)+(cl?(indirizzo(cl)?'<br>'+esc(indirizzo(cl)):'')+(cl.piva?'<br>P.IVA '+esc(cl.piva):'')+(cl.cf&&cl.cf!==cl.piva?' · C.F. '+esc(cl.cf):'')+(!ddt&&(cl.sdi||cl.pec)?'<br>'+(cl.sdi?'Codice destinatario '+esc(cl.sdi):'PEC '+esc(cl.pec)):''):'')+(d.causale?'<br><b>Causale del trasporto:</b> '+esc(d.causale):'')+(d.rif?'<br><b>Rif. ordine:</b> '+esc(d.rif):'')+(ddt&&cl&&indirizzo(cl)?'<br><b>Luogo di destinazione:</b> '+esc(indirizzo(cl)):'')+'</div>'
+   +'<table><thead><tr>'+(ddt?'<th>Codice</th>':'')+'<th>Descrizione</th><th class="r">Qtà</th>'+(ddt?'':'<th class="r">Prezzo netto</th><th class="r">IVA</th><th class="r">Imponibile</th>')+'</tr></thead><tbody>'
+   +(d.righe||[]).map(r=>'<tr>'+(ddt?'<td>'+(P(r.id)?P(r.id).cod:'')+'</td>':'')+'<td>'+(P(r.id)?P(r.id).nome:r.d||'')+'</td><td class="r">'+r.q+'</td>'+(ddt?'':'<td class="r">'+euro(r.p)+'</td><td class="r">'+(r.iva?r.iva+'%':'Esente')+'</td><td class="r">'+euro(r.q*r.p)+'</td>')+'</tr>').join('')+'</tbody></table>'
    +(ddt?'<p style="margin-top:40px">Firma del conducente ______________________ &nbsp;&nbsp; Firma del destinatario ______________________</p>':'<p class="r" style="margin-top:12px">Imponibile '+euro(segno*imp)+'<br>IVA '+euro(segno*iva)+'<br><b style="font-size:15px">Totale '+euro(segno*(imp+iva))+'</b></p>'+(az&&az.iban?'<p>Pagamento con bonifico: IBAN '+esc(az.iban)+'</p>':''));
   stampaFile(d.n.replace(/[^\w]+/g,'-')+'.html',html);
 }
