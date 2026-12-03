@@ -2,7 +2,7 @@
 <title>Dolce Caffè</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:#1c1714;font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif}
@@ -225,11 +225,44 @@ nav.bottom button.on svg{stroke:var(--accent)}
   .sheet{position:absolute;left:0;top:0;width:100%;border:0;box-shadow:none;padding:0}
   .sheet-back{position:static;background:none}
 }
+
+/* ===== Tema premium Dolce Caffè · Ingrosso Alimentare ===== */
+body,button,input,select,textarea{font-family:"Inter",ui-sans-serif,system-ui,sans-serif}
+.num,.amount{font-family:"Inter",ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+h1,h2,h3,.logo b{font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif}
+.logo .mark,.mark{background:#F2A93B!important}
+.logo span#oggi,.logo>div>span:first-of-type{letter-spacing:0}
+button{transition:transform .08s,filter .15s,box-shadow .15s,background .15s,border-color .15s}
+button:hover{filter:brightness(1.04)}
+:focus-visible{outline:2px solid #F2A93B!important;outline-offset:2px}
+*{scrollbar-width:thin;scrollbar-color:#C9C6BD transparent}
+html{scroll-behavior:smooth}
+
+:root{--bg:#ffffff;--soft:#F4F3EF;--line:#E6E3DC;--ink:#111417;--muted:#5E646B;--brand:#111417;--accent:#1B7A4B;--accent-soft:#DDF3E7;--mono:"Inter",ui-sans-serif,system-ui,sans-serif}
+html,body{background:#F7F6F2}
+.go{background:#F2A93B;color:#111417;border-color:#F2A93B}
+.card,.kpi,.prod,.list .it,.debt{transition:box-shadow .15s,transform .15s,background .15s,border-color .15s}
+.card:hover,.prod:hover{box-shadow:0 0 0 1px #F2A93B,0 10px 24px rgba(17,20,23,.08);transform:translateY(-1px)}
+.list .it:hover,.debt:hover{background:#fff;box-shadow:0 0 0 1px #F2A93B;border-radius:12px}
+.prod.sel{border-color:#F2A93B;box-shadow:0 0 0 2px #F2A93B inset}
+.prod .cnt{background:#F2A93B;color:#111417}
+.chips button.on,.seg button.on{background:#111417;border-color:#111417;color:#fff}
+.scan{border-color:#F2A93B;background:#FFF6E8}.scan .ic{background:#F2A93B}
+@media (min-width:1000px){
+  nav.bottom{background:#111417;border-right:0}
+  nav.bottom::before{content:"Dolce Caffè";position:absolute;top:28px;left:24px;font:800 18px "Plus Jakarta Sans",sans-serif;color:#fff}
+  nav.bottom::after{content:"INGROSSO ALIMENTARE";position:absolute;top:54px;left:24px;font:700 10px "Inter",sans-serif;letter-spacing:.16em;color:#F2A93B}
+  nav.bottom button{color:#B8BCC2;background:transparent;border-color:transparent}
+  nav.bottom button:hover{background:#1E2328;color:#fff}
+  nav.bottom button.on{background:#1E2328;color:#fff;box-shadow:inset 3px 0 0 #F2A93B}
+  nav.bottom .badge{background:#F2A93B;color:#111417}
+  .top .logo .mark{display:none}
+}
 </style>
 
 <div class="app">
   <header class="top">
-    <div class="logo"><div class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9h13v5a5 5 0 01-5 5H9a5 5 0 01-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 010 5H17"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/></svg></div>
+    <div class="logo"><div class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111417" stroke-width="2"><path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6"/><path d="M9 13v4M12 13v4M15 13v4"/></svg></div>
       <div><b>Dolce Caffè</b><span id="oggi">Ciao Daniel</span><span class="gsync" data-sync data-codice role="button" tabindex="0"></span></div></div>
     <button class="kpi-btn" id="goKpi" aria-label="Andamento del negozio"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/></svg>Andamento</button>
   </header>
@@ -386,10 +419,46 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 @media (max-width:1180px){.lower{grid-template-columns:130px minmax(0,1fr) 92px 140px}.ft{min-height:62px;font-size:11.5px}.op{font-size:10.5px}}
 @media (max-width:860px){html,body,#root{height:auto}.shell{height:auto}.main{grid-template-columns:minmax(0,1fr)}.receipt{border-right:0;border-bottom:1px solid var(--line)}.lines{max-height:280px}.topbar{flex-wrap:wrap}.clock{display:none}.funcs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.lower{grid-template-columns:1fr 1fr}.kcol,.paycol{grid-column:1/-1}.reparti{flex-direction:row;grid-column:1/-1}.quick{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== Tema premium Dolce Caffè · Ingrosso Alimentare ===== */
+body,button,input,select,textarea{font-family:"Inter",ui-sans-serif,system-ui,sans-serif}
+.num,.amount{font-family:"Inter",ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+h1,h2,h3,.logo b{font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif}
+.logo .mark,.mark{background:#F2A93B!important}
+.logo span#oggi,.logo>div>span:first-of-type{letter-spacing:0}
+button{transition:transform .08s,filter .15s,box-shadow .15s,background .15s,border-color .15s}
+button:hover{filter:brightness(1.04)}
+:focus-visible{outline:2px solid #F2A93B!important;outline-offset:2px}
+*{scrollbar-width:thin;scrollbar-color:#C9C6BD transparent}
+html{scroll-behavior:smooth}
+
+:root{color-scheme:dark;--bg:#0B0E11;--soft:#1A1F24;--line:#262C32;--ink:#E7E9EB;--muted:#8D939A;--brand:#F2A93B;--accent:#3DD68C;--accent-soft:rgba(61,214,140,.14);--warn:#F2A93B;--warn-soft:rgba(242,169,59,.14);--bad:#FF8A7A;--bad-soft:rgba(255,138,122,.14);--blue:#7FB0FF;--blue-soft:rgba(127,176,255,.14);--mono:"Inter",ui-sans-serif,system-ui,sans-serif}
+*{scrollbar-color:#3A4047 transparent}
+.receipt,.r-foot{background:#111519}
+.r-foot{border-top-color:#2A3036}
+.r-foot .tot b{color:#F2A93B}
+.line:hover{background:#161B20}
+.line.sel{background:#1E2328;border-color:transparent;box-shadow:inset 3px 0 0 #F2A93B}
+.scan input{background:#14181C;border-color:#2A3036;color:#fff}
+.scan input:focus{border-color:#F2A93B;box-shadow:0 0 0 4px rgba(242,169,59,.15);outline:0}
+.ft{background:#14181C;border-color:#23282E;color:#E7E9EB}
+.ft:hover,.op:hover,.k:hover,.rep:hover{background:#2A3036;filter:none}
+.ft.fisc,.dark{background:#F2A93B;color:#0B0E11;border-color:#F2A93B}.ft.fisc svg{stroke:#0B0E11}
+.k{background:#1A1F24;border-color:#1A1F24;color:#fff}
+.k.x{background:#2A3036;color:#F2A93B;border-color:#2A3036}
+.display{background:#14181C;border:1px solid #23282E;color:#fff}
+.av{color:#0B0E11}
+.total-btn,.go{background:#3DD68C;color:#0B0E11;border-color:#3DD68C}
+.modal{background:#14181C;color:#E7E9EB;border:1px solid #23282E}
+input,select{background:#14181C;border-color:#2A3036;color:#fff}
+.doc{color:#111417}
+.toast{background:#F2A93B;color:#0B0E11}
+.back{background:rgba(0,0,0,.6)}
+.pin i{border-color:#E7E9EB}.pin i.f{background:#F2A93B;border-color:#F2A93B}
 </style>
 <div class="shell">
   <header class="topbar">
-    <div class="logo"><div class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9h13v5a5 5 0 01-5 5H9a5 5 0 01-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 010 5H17"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/></svg></div><div><b>Dolce Caffè</b><span>Cassa 01</span></div></div>
+    <div class="logo"><div class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111417" stroke-width="2"><path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6"/><path d="M9 13v4M12 13v4M15 13v4"/></svg></div><div><b>Dolce Caffè</b><span>Cassa 01</span></div></div>
     <span class="chip rt" id="rtChip" title="Finché il registratore Micrelec non è collegato, lo scontrino fiscale si batte sul registratore"><i></i><span id="rtT">Registratore non collegato</span></span>
     <span class="chip sync" id="sync"><i></i><span id="syncT">Gestionale</span></span>
     <span class="chip">Cassetto: <b class="num" id="cassettoV"></b></span>
@@ -580,12 +649,29 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 
 #root{height:100%}
 .sync i{flex:none}
+
+/* ===== Tema premium Dolce Caffè · Ingrosso Alimentare ===== */
+body,button,input,select,textarea{font-family:"Inter",ui-sans-serif,system-ui,sans-serif}
+.num,.amount{font-family:"Inter",ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+h1,h2,h3,.logo b{font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif}
+.logo .mark,.mark{background:#F2A93B!important}
+.logo span#oggi,.logo>div>span:first-of-type{letter-spacing:0}
+button{transition:transform .08s,filter .15s,box-shadow .15s,background .15s,border-color .15s}
+button:hover{filter:brightness(1.04)}
+:focus-visible{outline:2px solid #F2A93B!important;outline-offset:2px}
+*{scrollbar-width:thin;scrollbar-color:#C9C6BD transparent}
+html{scroll-behavior:smooth}
+
+:root{--bg:#ffffff;--soft:#F4F3EF;--line:#E6E3DC;--ink:#111417;--muted:#5E646B;--brand:#111417;--accent:#1B7A4B;--accent-soft:#DDF3E7;--mono:"Inter",ui-sans-serif,system-ui,sans-serif}
+.go{background:#F2A93B;color:#111417;border-color:#F2A93B}
+.send{background:#F2A93B;color:#111417;border-color:#F2A93B;font-weight:800}.send:disabled{background:#EDE9E0;color:#8A8F95;border-color:#EDE9E0;opacity:1}
+.card{transition:box-shadow .15s,transform .15s}.card:hover{box-shadow:0 0 0 1px #F2A93B,0 10px 24px rgba(17,20,23,.08);transform:translateY(-2px)}
 </style>
 
 <div class="login" id="login">
   <div class="login-box">
     <div>
-      <div class="logo"><div class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9h13v5a5 5 0 01-5 5H9a5 5 0 01-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 010 5H17"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/></svg></div><div><b>Dolce Caffè</b><span>Ordini agenti</span></div></div>
+      <div class="logo"><div class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111417" stroke-width="2"><path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6"/><path d="M9 13v4M12 13v4M15 13v4"/></svg></div><div><b>Dolce Caffè</b><span>Ordini agenti</span></div></div>
       <h1>Accedi per prendere gli ordini</h1>
       <p>Scegli il tuo nome e inserisci il PIN. Ogni ordine arriva al gestionale con il tuo nome.</p>
       <div class="who" id="who"></div>
@@ -602,7 +688,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 
 <div class="shell">
   <header class="topbar">
-    <div class="logo"><div class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9h13v5a5 5 0 01-5 5H9a5 5 0 01-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 010 5H17"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/></svg></div><div><b>Dolce Caffè</b><span>Ordini agenti</span></div></div>
+    <div class="logo"><div class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111417" stroke-width="2"><path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6"/><path d="M9 13v4M12 13v4M15 13v4"/></svg></div><div><b>Dolce Caffè</b><span>Ordini agenti</span></div></div>
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="Cerca articolo, codice o categoria" aria-label="Cerca articolo"></label>
     <div class="me"><span class="sync" data-sync data-codice role="button" tabindex="0" style="cursor:pointer"></span><span class="user" id="user"></span><button id="esci" class="esci">Esci</button></div>
   </header>
@@ -1137,7 +1223,7 @@ function stampaEtichette(){
 }
 /* stampa: il riquadro dell'app non può aprire la stampante, quindi si scarica un file pronto che si apre e si stampa */
 async function stampaFile(nome,corpo){
-  const html='<!doctype html><html><head><base href="../"><meta charset="utf-8"><title>'+nome+'</title></head><body>'+corpo+'<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
+  const html='<!doctype html><html><head><meta charset="utf-8"><title>'+nome+'</title></head><body>'+corpo+'<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
   const blob=new Blob([html],{type:'text/html'});
   if(!window.claude){
     // sito normale: apre una scheda pronta da stampare; se il browser la blocca, scarica il file
