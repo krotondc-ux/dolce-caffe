@@ -7,7 +7,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { exec } = require('node:child_process');
 
-const VERSIONE = '0.1.0';
+const VERSIONE = '0.2.0';
 const PORTA_PONTE = 7777;
 const ORIGINI = ['https://krotondc-ux.github.io', 'http://localhost:8766', 'http://127.0.0.1:8766'];
 const DIR = path.join(process.env.APPDATA || os.homedir(), 'DolceCaffePonte');
@@ -15,8 +15,41 @@ const FILE_CFG = path.join(DIR, 'ponte.json');
 const FILE_LOG = path.join(DIR, 'ponte.log');
 fs.mkdirSync(DIR, { recursive: true });
 
-let cfg = { ip: '', porta: 9101, protocollo: 'da-definire' };
+let cfg = { ip: '', porta: 9101, protocollo: 'fpid', coda: 'C:\\axonFPiD_Pro_v7\\Coda', pagContanti: 1, pagCarta: 4 };
 try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(FILE_CFG, 'utf8')) }; } catch (e) {}
+if (cfg.protocollo === 'da-definire') cfg.protocollo = 'fpid';
+const pulisciIp = t => String(t || '').trim().replace(/^https?:\/\//i, '').replace(/[\/\s].*$/, '');
+cfg.ip = pulisciIp(cfg.ip);
+// Scontrino nel formato SF20 letto dal driver ufficiale axonFPiD_Pro_v7 (Server di stampa su cartella).
+// 3/S/descrizione//quantità/prezzo unitario IVA compresa/reparto/   5/codice pagamento/importo////tipo//
+const sf = t => String(t || '').replace(/[\/\r\n]/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '').trim().slice(0, 30);
+const imp = n => (Math.round(Number(n) * 100) / 100).toFixed(2);
+function righeSF20(b) {
+  const out = [];
+  for (const r of b.righe || []) {
+    const q = Number(r.q) || 1, p = Number(r.p), rep = parseInt(r.rep, 10) || 1;
+    if (!(p >= 0)) throw new Error('Prezzo non valido: ' + r.d);
+    out.push(`3/S/${sf(r.d) || 'Articolo'}//${String(q).replace(',', '.')}/${imp(p)}/${rep}/`);
+  }
+  if (!out.length) throw new Error('Scontrino vuoto');
+  const carta = b.pagamento === 'carta';
+  out.push(`5/${carta ? cfg.pagCarta : cfg.pagContanti}/0////${carta ? 'PE' : 'PC'}//`);
+  return out.join('\r\n') + '\r\n';
+}
+function aspettaRisposta(nome, ms) {
+  return new Promise(res => {
+    const fine = Date.now() + ms, cerca = () => {
+      for (const d of [cfg.coda, cfg.log || cfg.coda]) {
+        const f = path.join(d, 'Response_' + nome.replace(/\.txt$/i, '') + '.xml');
+        if (fs.existsSync(f)) { const x = fs.readFileSync(f, 'utf8'); return res({ trovata: true, ok: !/<(ERRORE|ERROR)[^>]*>\s*[^<\s0]/i.test(x), xml: x.slice(0, 4000) }); }
+      }
+      if (!fs.existsSync(path.join(cfg.coda, nome))) return res({ trovata: false, ok: true, consumato: true });
+      if (Date.now() > fine) return res({ trovata: false, ok: false, errore: 'Il driver FPiD non ha preso lo scontrino: è aperto e con il Server di stampa attivo?' });
+      setTimeout(cerca, 500);
+    };
+    cerca();
+  });
+}
 let ultimaProva = null;
 const eventi = [];
 
@@ -64,9 +97,10 @@ pre{background:#f5f4f2;border-radius:10px;padding:10px;font-size:12px;max-height
 <h1>Ponte Dolce Caffè</h1><p>Collega la cassa al registratore Axon Micrelec Dado RT30. Versione ${VERSIONE}.</p>
 <form id="f"><label>Indirizzo IP del registratore (lo stesso impostato nel GM 2000)</label><input name="ip" value="${esc(cfg.ip)}" placeholder="es. 192.168.1.90" required>
 <label>Porta</label><input name="porta" value="${esc(cfg.porta)}" inputmode="numeric">
+<label>Cartella di ascolto del driver axonFPiD (Server di stampa)</label><input name="coda" value="${esc(cfg.coda)}">
 <div class="row"><button class="go" type="submit">Salva e prova collegamento</button>${cfg.ip ? `<a href="http://${esc(cfg.ip)}" target="_blank"><button type="button">Apri la pagina del registratore</button></a>` : ''}</div></form>
 <div class="st ${p ? (p.ok ? 'ok' : 'ko') : 'nd'}" id="st">${p ? (p.ok ? `Registratore raggiungibile (${p.ms} ms)` : 'Non collegato: ' + esc(p.errore)) : 'Collegamento non ancora provato'}</div>
-<p style="margin-top:16px"><b>Stampa degli scontrini:</b> ${cfg.protocollo === 'da-definire' ? 'non ancora attiva. Lo scontrino fiscale si fa ancora con il GM 2000.' : 'attiva.'}</p>
+<p style="margin-top:16px"><b>Stampa degli scontrini:</b> tramite il driver ufficiale axonFPiD_Pro_v7. ${fs.existsSync(cfg.coda) ? 'Cartella del driver trovata.' : 'Cartella del driver non trovata: installa axonFPiD e attiva il Server di stampa su questa cartella.'}</p>
 <div class="row"><button type="button" id="auto">Avvia il ponte insieme a Windows</button><a href="https://krotondc-ux.github.io/dolce-caffe/?app=cassa" target="_blank"><button type="button">Apri la cassa</button></a></div>
 <label>Ultimi eventi</label><pre>${esc(eventi.join('\n') || 'Nessun evento')}</pre></main>
 <script>
@@ -88,7 +122,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && u.pathname === '/config') {
       const b = await corpo(req);
-      if (b.ip !== undefined) cfg.ip = String(b.ip).trim();
+      if (b.ip !== undefined) cfg.ip = pulisciIp(b.ip);
+      if (b.coda) cfg.coda = String(b.coda).trim();
       if (b.porta) cfg.porta = parseInt(b.porta, 10) || 9101;
       salvaCfg(); log('Impostazioni salvate: ' + cfg.ip + ':' + cfg.porta);
       return json(res, 200, { ok: true, cfg });
@@ -100,8 +135,15 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && u.pathname === '/scontrino') {
       const b = await corpo(req);
-      log('Richiesta scontrino da ' + (b.totale != null ? b.totale + ' €' : '?') + ': stampa non ancora attiva');
-      return json(res, 501, { ok: false, motivo: 'La stampa sul registratore non è ancora attiva. Batti lo scontrino con il GM 2000.' });
+      let testo; try { testo = righeSF20(b); } catch (e) { return json(res, 400, { ok: false, errore: e.message }); }
+      if (!fs.existsSync(cfg.coda)) return json(res, 200, { ok: false, errore: 'Cartella del driver FPiD non trovata: ' + cfg.coda });
+      const nome = 'DC_' + Date.now() + '.txt';
+      fs.writeFileSync(path.join(cfg.coda, nome + '.tmp'), testo, 'latin1');
+      fs.renameSync(path.join(cfg.coda, nome + '.tmp'), path.join(cfg.coda, nome));
+      log('Scontrino inviato a FPiD (' + nome + ', ' + (b.totale ?? '?') + ' €)');
+      const r = await aspettaRisposta(nome, 20000);
+      log(r.ok ? 'Scontrino stampato' : 'Scontrino non stampato: ' + (r.errore || 'vedi risposta del driver'));
+      return json(res, 200, { ok: r.ok, file: nome, ...r });
     }
     if (req.method === 'POST' && u.pathname === '/avvio-automatico') {
       if (process.platform !== 'win32') return json(res, 200, { ok: false, errore: 'Solo su Windows' });

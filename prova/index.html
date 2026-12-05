@@ -2016,8 +2016,22 @@ function chiudi(pagamenti,extra={}){
   const pagTxt=pagamenti.map(p=>({'PAGAMENTO ELETTRONICO':'Carta',CONTANTI:'Contanti',TICKET:'Ticket','NON RISCOSSO':'Credito','NON FISCALE':'Non fiscale'}[p.t]||p.t)).join(' + ');
   c.storico.unshift({n:d.n,ora:d.ora,tot:d.tot,pag:pagTxt,doc:d});c.storico=c.storico.slice(0,80);
   salva();
-  S.modal={doc:d};nuovo();modal();
+  S.modal={doc:d};nuovo();modal();inviaRT(d);
 }
+/* scontrino fiscale sul registratore tramite il ponte e il driver axonFPiD */
+async function inviaRT(d){const st=window.__ponte;if(!st||!st.fiscale)return;
+  const pg=d.pagamenti.map(p=>p.t);if(pg.includes('NON FISCALE'))return;
+  const tipo=pg.length===1&&pg[0]==='CONTANTI'?'contanti':pg.length===1&&pg[0]==='PAGAMENTO ELETTRONICO'?'carta':null;
+  if(!tipo){toast('Pagamento misto, ticket o credito: batti questo scontrino sul registratore');return}
+  const REP={4:1,5:2,10:3,22:4,0:5};
+  const righe=d.righe.filter(r=>!r.nota&&r.q>0).map(r=>({d:r.d,q:r.q,p:Math.round((r.prezzo*r.q-(r.sc||0))/r.q*100)/100,rep:REP[r.iva]||4}));
+  const somma=Math.round(righe.reduce((s,r)=>s+r.p*r.q,0)*100)/100;
+  if(Math.abs(somma-d.tot)>0.01){toast('Sconto sul totale: batti questo scontrino sul registratore');return}
+  toast('Invio dello scontrino al registratore…');
+  try{const r=await (await fetch('http://127.0.0.1:7777/scontrino',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({righe,pagamento:tipo,totale:d.tot})})).json();
+    toast(r.ok?'Scontrino fiscale stampato ✓':'Scontrino NON stampato: '+(r.errore||'controlla il registratore')+'. Battilo a mano.')}
+  catch(e){toast('Ponte non raggiungibile: batti lo scontrino sul registratore')}}
+window.__inviaRT=inviaRT;
 
 /* ---------- finestre ---------- */
 function modal(){
