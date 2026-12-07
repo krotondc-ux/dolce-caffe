@@ -248,6 +248,18 @@ html,body{background:#F7F6F2}
 .prod .cnt{background:#F2A93B;color:#111417}
 .chips button.on,.seg button.on{background:#111417;border-color:#111417;color:#fff}
 .scan{border-color:#F2A93B;background:#FFF6E8}.scan .ic{background:#F2A93B}
+.dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dk{display:flex;flex-direction:column;gap:4px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;font:inherit;color:var(--ink);cursor:pointer}
+.dk small{font-size:12px;color:var(--muted)}.dk b{font:800 24px "Plus Jakarta Sans",sans-serif;letter-spacing:-.02em}.dk span{font-size:12px;color:var(--muted)}
+.dk.dark{background:#111417;color:#fff;border-color:#111417;cursor:default;grid-column:1/-1}.dk.dark small{color:#B8BCC2}.dk.dark span{color:#F2A93B}.dk.dark b{font-size:30px}
+.dkl{display:flex;justify-content:space-between;margin-top:4px}.dk.dark .hero-link{color:#fff;opacity:.85}
+.dk:not(.dark):hover{box-shadow:0 0 0 1px #F2A93B,0 10px 24px rgba(17,20,23,.08);transform:translateY(-1px)}
+.dord{margin-top:12px;background:#EDEBE5;border-radius:18px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:6px 8px}.dh .hero-link{color:#8A5A0B;opacity:1;font-weight:700}.dh h3{margin:0;font-size:15px}
+.dr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:#F9F8F5;border:0;border-radius:12px;padding:12px;font:inherit;color:var(--ink);cursor:pointer}
+.dr span{display:flex;flex-direction:column;min-width:0}.dr span b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dr small{color:var(--muted);font-size:12px;font-weight:500}
+.dr:hover{background:#fff;box-shadow:0 0 0 1px #F2A93B}
+@media (min-width:1000px){.dash{grid-template-columns:1.4fr repeat(3,minmax(0,1fr))}.dk.dark{grid-column:auto}}
 @media (min-width:1000px){
   nav.bottom{background:#111417;border-right:0}
   nav.bottom::before{content:"Dolce Caffè";position:absolute;top:28px;left:24px;font:800 18px "Plus Jakarta Sans",sans-serif;color:#fff}
@@ -983,7 +995,14 @@ function descr(pr){return pr.freq==='Ogni mese'?`ogni mese, il primo ${GIORNI[pr
 function vCassa(){
   const tot=totCarr();
   const cats=['Tutti',...Object.keys(REP).filter(c=>S.prodotti.some(p=>p.cat===c))];
-  return `<div class="hero"><div><small>Incasso di oggi</small><b class="num">${euro(S.incassoOggi)}</b><button class="hero-link" id="heroKpi">Vedi l'andamento del negozio →</button></div><div style="text-align:right"><small>Scontrini</small><b class="num" style="font-size:22px">${S.scontrini}</b><button class="hero-link" id="chiusura" style="text-align:right">Chiusura cassa →</button></div></div>
+  const nuovi=S.ordini.filter(o=>o.stato==='Nuovo'),credAp=S.crediti.filter(c=>saldo(c)>0),credTot=credAp.reduce((s,c)=>s+saldo(c),0),daInv=(S.documenti||[]).filter(d=>/^Da /.test(d.stato||'')).length;
+  return `<div class="dash">
+    <div class="dk dark"><small>Incasso di oggi</small><b class="num">${euro(S.incassoOggi)}</b><span>${S.scontrini} scontrini</span><div class="dkl"><button class="hero-link" id="heroKpi">Andamento →</button><button class="hero-link" id="chiusura">Chiusura cassa →</button></div></div>
+    <button class="dk" data-go="ordini"><small>Ordini da evadere</small><b class="num">${nuovi.length}</b><span>dai rappresentanti</span></button>
+    <button class="dk" data-go="crediti"><small>Crediti aperti</small><b class="num">${euro(credTot)}</b><span>${credAp.length} clienti</span></button>
+    <button class="dk" data-go="documenti"><small>Documenti da gestire</small><b class="num">${daInv}</b><span>fatture e DDT</span></button>
+  </div>
+  ${nuovi.length?`<div class="dord"><div class="dh"><h3>Ordini da evadere</h3><button class="hero-link" data-go="ordini">Vedi tutti →</button></div>${nuovi.slice(0,4).map(o=>`<button class="dr" data-go="ordini"><b class="num">${o.n}</b><span><b>${o.cliente}</b><small>${o.rapp||''}${o.ts?' · '+quando(o.ts):''}</small></span><b class="num">${euro(totOrd(o))} <small>+ IVA</small></b></button>`).join('')}</div>`:''}
   <button class="go" id="apriTouch" style="width:100%;margin-top:12px;padding:14px;font-size:16px">Apri la cassa (schermata del registratore)</button>
   <div class="stack" style="margin-top:14px">
     <div class="search"><input id="barcode" placeholder="Scansiona il codice a barre o cerca tra ${S.prodotti.length} articoli" autocomplete="off" value="${(S.cassaQ||'').replace(/"/g,'&quot;')}" enterkeyhint="search"></div>
@@ -1012,6 +1031,7 @@ function gridCassa(){
 }
 function bindCassa(){
   $('#heroKpi').onclick=()=>apriKpi();
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{S.view=b.dataset.go;S.modal=null;render();scrollTo(0,0)});
   $('#chiusura').onclick=()=>{S.modal='chiusura';render()};
   document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;S.cassaN=36;render()});
   $('#apriTouch').onclick=()=>cambiaModalita('C');
