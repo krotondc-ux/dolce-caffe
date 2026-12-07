@@ -1404,7 +1404,7 @@ function bindOrdini(){
   document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const o=S.ordini[+b.dataset.st];
     let d=o.ddt&&S.documenti.find(x=>x.n===o.ddt);
     if(!d){const a=S.docSeq.a,an=S.anag.find(c=>c.rs.toLowerCase()===String(o.cliente).toLowerCase());
-      d={tipo:'DDT',n:'DDT '+(S.docSeq.d++)+'/'+a,data:new Date().toLocaleDateString('it-IT'),cliente:o.cliente,cli:an?{...an}:null,az:S.azienda?{...S.azienda}:null,causale:'Vendita',rif:o.n+' · '+o.rapp+(o.pag?' · '+o.pag:''),righe:o.righe.filter(([id])=>P(id)).map(([id,q])=>({id,q,p:netto(P(id)),iva:aliq(P(id))})),tot:0,stato:'Da consegnare'};
+      d={tipo:'DDT',n:'DDT '+(S.docSeq.d++)+'/'+a,data:new Date().toLocaleDateString('it-IT'),cliente:o.cliente,cli:an?{...an}:null,az:S.azienda?{...S.azienda}:null,causale:'Vendita',rif:o.n,agente:o.rapp||'',pag:o.pag||'',note:o.note||'',righe:o.righe.filter(([id])=>P(id)).map(([id,q])=>({id,q,p:netto(P(id)),iva:aliq(P(id))})),tot:0,stato:'Da consegnare'};
       S.documenti.unshift(d);o.ddt=d.n;Store.salvaOrdine(o.id,ordineDoc(o));render();toast(d.n+' creato da '+o.n)}
     stampaDoc(d)});
   document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{const o=S.ordini[+b.dataset.ev];
@@ -1447,6 +1447,7 @@ function controllaAz(o){if(!o.rs)return 'Scrivi la ragione sociale';if(!/^\d{11}
 function controllaCl(o){if(!o.rs)return 'Scrivi il nome del cliente';if(o.piva&&!/^\d{11}$/.test(o.piva))return 'La partita IVA ha 11 cifre';if(o.cf&&!/^([A-Za-z0-9]{16}|\d{11})$/.test(o.cf))return 'Il codice fiscale ha 16 caratteri (o 11 cifre)';if(o.cap&&!/^\d{5}$/.test(o.cap))return 'Il CAP ha 5 cifre';if(o.sdi&&!/^[A-Za-z0-9]{7}$/.test(o.sdi))return 'Il codice destinatario ha 7 caratteri';return ''}
 const indirizzo=o=>[o.ind,[o.cap,o.com,o.prov?'('+o.prov.toUpperCase()+')':''].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 function stampaDoc(d){
+  if(d.tipo==='DDT')return stampaDDT(d);
   const imp=(d.righe||[]).reduce((s,r)=>s+r.q*r.p,0),iva=(d.righe||[]).reduce((s,r)=>s+r.q*r.p*r.iva/100,0),ddt=d.tipo==='DDT',segno=d.tipo==='Note di credito'?-1:1;
   const az=d.az||S.azienda,cl=d.cli||S.anag.find(c=>c.rs===d.cliente);
   const tit={Fatture:'FATTURA','Note di credito':'NOTA DI CREDITO',DDT:'DOCUMENTO DI TRASPORTO'}[d.tipo];
@@ -1456,6 +1457,43 @@ function stampaDoc(d){
    +'<table><thead><tr>'+(ddt?'<th>Codice</th>':'')+'<th>Descrizione</th><th class="r">Qtà</th>'+(ddt?'':'<th class="r">Prezzo netto</th><th class="r">IVA</th><th class="r">Imponibile</th>')+'</tr></thead><tbody>'
    +(d.righe||[]).map(r=>'<tr>'+(ddt?'<td>'+(P(r.id)?P(r.id).cod:'')+'</td>':'')+'<td>'+(P(r.id)?P(r.id).nome:r.d||'')+'</td><td class="r">'+r.q+'</td>'+(ddt?'':'<td class="r">'+euro(r.p)+'</td><td class="r">'+(r.iva?r.iva+'%':'Esente')+'</td><td class="r">'+euro(r.q*r.p)+'</td>')+'</tr>').join('')+'</tbody></table>'
    +(ddt?'<p style="margin-top:40px">Firma del conducente ______________________ &nbsp;&nbsp; Firma del destinatario ______________________</p>':'<p class="r" style="margin-top:12px">Imponibile '+euro(segno*imp)+'<br>IVA '+euro(segno*iva)+'<br><b style="font-size:15px">Totale '+euro(segno*(imp+iva))+'</b></p>'+(az&&az.iban?'<p>Pagamento con bonifico: IBAN '+esc(az.iban)+'</p>':''));
+  stampaFile(d.n.replace(/[^\w]+/g,'-')+'.html',html);
+}
+
+/* DDT nel formato classico (D.P.R. 472/1996): riquadri come i moduli prestampati */
+function stampaDDT(d){
+  const az=d.az||S.azienda||{},cl=d.cli||S.anag.find(c=>c.rs===d.cliente)||{};
+  const R=d.righe||[],imp=R.reduce((s,r)=>s+r.q*r.p,0),iva=R.reduce((s,r)=>s+r.q*r.p*r.iva/100,0),pezzi=R.reduce((s,r)=>s+(+r.q||0),0);
+  const f=(t,v,st)=>'<div class="f"'+(st?' style="'+st+'"':'')+'><i>'+t+'</i><b>'+(v||'&nbsp;')+'</b></div>';
+  const cb=x=>'<span class="cb">'+(x?'X':'&nbsp;')+'</span>';
+  const css='<style>@page{size:A4;margin:9mm}*{box-sizing:border-box}body{font:10.5px Arial,Helvetica,sans-serif;color:#000;margin:0}'
+   +'.hd{display:grid;grid-template-columns:1.3fr 1fr;gap:8px}.az h1{font-size:17px;margin:0 0 3px}.az{line-height:1.45}'
+   +'.box{border:1px solid #000}.g{display:grid;border:1px solid #000;border-top:0}.g>.f{border-right:1px solid #000;padding:3px 5px;min-height:30px}.g>.f:last-child{border-right:0}'
+   +'.f i{display:block;font-style:normal;font-size:7.5px;text-transform:uppercase;color:#333;letter-spacing:.03em}.f b{display:block;font-size:11px;margin-top:2px;font-weight:700}'
+   +'.tt{border:1px solid #000;padding:6px 8px;text-align:center}.tt h2{margin:0;font-size:13px;letter-spacing:.04em}.tt small{font-size:8px}'
+   +'.dest{border:1px solid #000;padding:4px 6px;min-height:78px;margin-top:6px}.dest i{font-style:normal;font-size:7.5px;text-transform:uppercase;color:#333}.dest div{font-size:11.5px;margin-top:3px;line-height:1.45}'
+   +'table{width:100%;border-collapse:collapse;margin-top:6px}th{font-size:7.5px;text-transform:uppercase;border:1px solid #000;padding:3px 4px;background:#eee;text-align:left}td{border-left:1px solid #000;border-right:1px solid #000;padding:3px 4px;font-size:10.5px;vertical-align:top}tbody tr:last-child td{border-bottom:1px solid #000}.r{text-align:right}'
+   +'.vuota td{height:16px}.cb{display:inline-block;width:11px;height:11px;border:1px solid #000;text-align:center;line-height:10px;font-size:9px;margin:0 3px 0 8px;vertical-align:middle}'
+   +'.fi{min-height:44px}</style>';
+  const vuote=Math.max(0,14-R.length);
+  const html=css
+   +'<div class="hd"><div class="az">'+(az.rs?'<h1>'+esc(az.rs)+'</h1>'+esc(indirizzo(az))+'<br>P.IVA '+esc(az.piva||'')+(az.cf&&az.cf!==az.piva?' &middot; C.F. '+esc(az.cf):'')+(az.tel?'<br>Tel. '+esc(az.tel):'')+(az.email?' &middot; '+esc(az.email):''):'<h1>DOLCE CAFFE SRLS</h1>Via Nazionale, 51-61 &middot; 88100 Catanzaro (CZ)<br>P.IVA 03860640790')+'</div>'
+   +'<div><div class="tt"><h2>DOCUMENTO DI TRASPORTO</h2><small>D.D.T. &middot; D.P.R. 472 del 14/08/1996</small></div>'
+   +'<div class="g" style="grid-template-columns:1fr 1fr">'+f('Numero',esc(d.n))+f('Data',esc(d.data))+'</div>'
+   +'<div class="dest"><i>Destinatario</i><div><b>'+esc(d.cliente||'')+'</b>'+(indirizzo(cl)?'<br>'+esc(indirizzo(cl)):'')+'</div></div></div></div>'
+   +'<div class="dest" style="min-height:44px"><i>Luogo di destinazione</i><div>'+esc(d.luogo||(indirizzo(cl)?'LO STESSO':''))+'</div></div>'
+   +'<div class="g" style="grid-template-columns:1fr 1fr 1.3fr 1.3fr;border-top:1px solid #000;margin-top:6px">'+f('Valuta','EURO')+f('Tipo documento','D.D.T.')+f('Partita IVA',cl.piva?esc(cl.piva):'')+f('Codice fiscale',cl.cf?esc(cl.cf):'')+'</div>'
+   +'<div class="g" style="grid-template-columns:1fr 1.3fr 1.6fr 1fr">'+f('Cod. cliente',cl.id?esc(String(cl.id)):'')+f('Codice agente',esc(d.agente||''))+f('Modalità di pagamento',esc(d.pag||''))+f('Rif. ordine',esc(d.rif||''))+'</div>'
+   +'<div class="g" style="grid-template-columns:1.6fr 1fr 1.4fr">'+f('Causale del trasporto',esc(d.causale||'Vendita'))+f('Porto',esc(d.porto||'Franco'))+f('Banca d\'appoggio',az.iban?esc(az.iban):'')+'</div>'
+   +'<table><thead><tr><th style="width:15%">Codice articolo</th><th>Descrizione dei beni (natura e qualità)</th><th style="width:5%">U.M.</th><th class="r" style="width:7%">Q.tà</th><th class="r" style="width:10%">Prezzo</th><th class="r" style="width:6%">IVA</th><th class="r" style="width:11%">Importo</th></tr></thead><tbody>'
+   +R.map(r=>{const pr=P(r.id);return '<tr><td>'+(pr?esc(pr.cod||''):'')+'</td><td>'+esc(pr?pr.nome:(r.d||''))+'</td><td>PZ</td><td class="r">'+r.q+'</td><td class="r">'+euro(r.p)+'</td><td class="r">'+(r.iva?r.iva+'%':'Es.')+'</td><td class="r">'+euro(r.q*r.p)+'</td></tr>'}).join('')
+   +'<tr class="vuota"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(vuote)+'</tbody></table>'
+   +'<div class="g" style="grid-template-columns:1fr 1fr 1fr 1.2fr;border-top:1px solid #000;margin-top:6px">'+f('Aspetto esteriore dei beni',esc(d.aspetto||'Cartoni'))+f('N. colli',esc(d.colli||''))+f('Peso kg',esc(d.peso||''))+f('Totale pezzi',String(pezzi))+'</div>'
+   +'<div class="g" style="grid-template-columns:1fr 1fr 1fr">'+f('Imponibile',euro(imp))+f('IVA',euro(iva))+f('Totale documento',euro(imp+iva))+'</div>'
+   +'<div class="g" style="grid-template-columns:1.6fr 1.4fr">'+f('Trasporto a cura del','Mittente'+cb(1)+' Destinatario'+cb(0)+' Vettore'+cb(0))+f('Data e ora inizio trasporto','')+'</div>'
+   +'<div class="g" style="grid-template-columns:1fr">'+f('Vettore (ditta, residenza o domicilio)','')+'</div>'
+   +'<div class="g" style="grid-template-columns:1fr">'+f('Annotazioni',esc(d.note||''),'min-height:34px')+'</div>'
+   +'<div class="g" style="grid-template-columns:1fr 1fr 1fr">'+f('Firma del conducente','','min-height:44px')+f('Firma del vettore','','min-height:44px')+f('Firma del destinatario','','min-height:44px')+'</div>';
   stampaFile(d.n.replace(/[^\w]+/g,'-')+'.html',html);
 }
 
