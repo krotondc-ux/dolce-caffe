@@ -284,7 +284,7 @@ html,body{background:#F7F6F2}
 <nav class="bottom" id="nav">
   <button data-v="cassa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4M7 8h4"/></svg>Cassa</button>
   <button data-v="magazzino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/></svg>Magazzino</button>
-  <button data-v="crediti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Crediti<span class="badge" id="bCred"></span></button>
+  <button data-v="crediti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Crediti<span class="badge" id="bCred" title="Crediti aperti da oltre 30 giorni"></span></button>
   <button data-v="clienti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M17 4.5a3.5 3.5 0 010 7M19 14.8c1.4.9 2.2 2.6 2.5 5.2"/></svg>Offerte</button>
   <button data-v="documenti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>Documenti</button>
   <button data-v="ordini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>Ordini<span class="badge" id="bOrd"></span></button>
@@ -999,7 +999,7 @@ function vCassa(){
   return `<div class="dash">
     <div class="dk dark"><small>Incasso di oggi</small><b class="num">${euro(S.incassoOggi)}</b><span>${S.scontrini} scontrini</span><div class="dkl"><button class="hero-link" id="heroKpi">Andamento →</button><button class="hero-link" id="chiusura">Chiusura cassa →</button></div></div>
     <button class="dk" data-go="ordini"><small>Ordini da evadere</small><b class="num">${nuovi.length}</b><span>dai rappresentanti</span></button>
-    <button class="dk" data-go="crediti"><small>Crediti aperti</small><b class="num">${euro(credTot)}</b><span>${credAp.length} clienti</span></button>
+    <button class="dk" data-go="crediti"><small>Crediti aperti</small><b class="num">${euro(credTot)}</b><span>${credAp.length} clienti${credAp.filter(c=>giorniDa(c.dal)>30).length?' · '+credAp.filter(c=>giorniDa(c.dal)>30).length+' da oltre 30 giorni':''}</span></button>
     <button class="dk" data-go="documenti"><small>Documenti da gestire</small><b class="num">${daInv}</b><span>fatture e DDT</span></button>
   </div>
   ${nuovi.length?`<div class="dord"><div class="dh"><h3>Ordini da evadere</h3><button class="hero-link" data-go="ordini">Vedi tutti →</button></div>${nuovi.slice(0,4).map(o=>`<button class="dr" data-go="ordini"><b class="num">${o.n}</b><span><b>${o.cliente}</b><small>${o.rapp||''}${o.ts?' · '+quando(o.ts):''}</small></span><b class="num">${euro(totOrd(o))} <small>+ IVA</small></b></button>`).join('')}</div>`:''}
