@@ -964,7 +964,7 @@ const OGGI=new Date();
 const GIORNI=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
 const S={view:'cassa',cat:'Tutti',carrello:[],pzBuf:'',pzMolt:0,aiRighe:null,waLinks:null,modal:null,credSel:null,ordini:[],visti:null};
 function applicaStato(st){
-  S.reale=!!st.reale;S.magOn=!!st.magOn;S.cassaC=st.cassa;S.documenti=st.documenti||[];S.azienda=st.azienda||null;S.anag=st.anag||[];S.docSeq=st.docSeq&&st.docSeq.a===new Date().getFullYear()?st.docSeq:{a:new Date().getFullYear(),f:1,n:1,d:1};S.docTab=S.docTab||'Fatture';S.prodotti=conMagazzino(st.mag||{},S.reale);S.crediti=st.crediti;S.clienti=st.clienti;S.incassoOggi=st.incassoOggi;S.scontrini=st.scontrini;S.contanti=st.contanti||0;S.carte=st.carte||0;S.giorno=st.giorno;S.versione=st.versione||1;S.oggi=st.oggi&&st.oggi.g===st.giorno?st.oggi:{g:st.giorno,ore:{},vend:{},rep:{},cred:0};
+  S.reale=!!st.reale;S.magOn=!!st.magOn;S.cassaC=st.cassa;S.documenti=st.documenti||[];S.xmlSeq=st.xmlSeq||0;S.azienda=st.azienda||null;S.anag=st.anag||[];S.docSeq=st.docSeq&&st.docSeq.a===new Date().getFullYear()?st.docSeq:{a:new Date().getFullYear(),f:1,n:1,d:1};S.docTab=S.docTab||'Fatture';S.prodotti=conMagazzino(st.mag||{},S.reale);S.crediti=st.crediti;S.clienti=st.clienti;S.incassoOggi=st.incassoOggi;S.scontrini=st.scontrini;S.contanti=st.contanti||0;S.carte=st.carte||0;S.giorno=st.giorno;S.versione=st.versione||1;S.oggi=st.oggi&&st.oggi.g===st.giorno?st.oggi:{g:st.giorno,ore:{},vend:{},rep:{},cred:0};
   if(S.giorno!==isoGiorno(new Date())){S.giorno=isoGiorno(new Date());S.incassoOggi=0;S.scontrini=0;S.contanti=0;S.carte=0;S.oggi={g:S.giorno,ore:{},vend:{},rep:{},cred:0}}
   S.carrello=S.carrello.filter(r=>r.rep||S.prodotti.some(p=>p.id===r.id));
 }
@@ -972,7 +972,7 @@ function applicaOrdini(o){
   S.ordini=Object.keys(o).map(id=>({...o[id],id,righe:(o[id].righe||[]).map(r=>[r.id,r.q])})).sort((a,b)=>b.ts-a.ts);
 }
 const statoDaSalvare=()=>({versione:3,giorno:S.giorno,incassoOggi:Math.round(S.incassoOggi*100)/100,scontrini:S.scontrini,contanti:Math.round((S.contanti||0)*100)/100,carte:Math.round((S.carte||0)*100)/100,
-  reale:!!S.reale,magOn:!!S.magOn,oggi:S.oggi,cassa:S.cassaC,mag:magDa(S.prodotti,S.reale),crediti:S.crediti,clienti:S.clienti,documenti:S.documenti,docSeq:S.docSeq,azienda:S.azienda,anag:S.anag});
+  reale:!!S.reale,magOn:!!S.magOn,oggi:S.oggi,cassa:S.cassaC,mag:magDa(S.prodotti,S.reale),crediti:S.crediti,clienti:S.clienti,documenti:S.documenti,docSeq:S.docSeq,xmlSeq:S.xmlSeq||0,azienda:S.azienda,anag:S.anag});
 applicaStato(clone(Store.stato));applicaOrdini(clone(Store.ordini));S.visti=new Set(S.ordini.map(o=>o.id));
 let PID=new Map(),PARR=null;const P=id=>{if(PARR!==S.prodotti||PID.size!==S.prodotti.length){PARR=S.prodotti;PID=new Map(S.prodotti.map(p=>[p.id,p]))}return PID.get(id)};
 const saldo=c=>c.mov.reduce((s,m)=>s+m.v,0);
@@ -1427,7 +1427,7 @@ function vDocumenti(){
     <button class="primary" id="nuovoDoc">${S.docTab==='DDT'?'Nuovo DDT':'Nuova '+nome}</button>
     <div class="list">${lista.map(d=>`<div class="it"><div class="img" style="width:44px;height:44px"><svg viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="1.6" style="width:22px;height:22px"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg></div>
       <div class="grow"><b class="num">${d.n}</b><span class="muted">${d.cliente} · ${d.data}</span></div>
-      <div style="text-align:right"><div class="num" style="font-weight:700">${d.tipo==='DDT'?'':euro(d.tot)}</div><span class="pill low">${d.stato}</span><div style="margin-top:6px"><button class="sm ghost" data-stdoc="${S.documenti.indexOf(d)}">Stampa</button></div></div></div>`).join('')||'<p class="note">Nessun documento.</p>'}</div>
+      <div style="text-align:right"><div class="num" style="font-weight:700">${d.tipo==='DDT'?'':euro(d.tot)}</div><span class="pill low">${d.stato}</span><div style="margin-top:6px"><button class="sm ghost" data-stdoc="${S.documenti.indexOf(d)}">Stampa</button>${d.tipo!=='DDT'?`<button class="sm ghost" data-xml="${S.documenti.indexOf(d)}" style="margin-left:6px">XML</button>`:''}</div></div></div>`).join('')||'<p class="note">Nessun documento.</p>'}</div>
     <p class="note">Per ora fatture e note di credito si stampano o si girano al commercialista. L'invio elettronico allo SdI non è ancora attivo.</p>
   </div>`;
 }
@@ -1435,6 +1435,7 @@ function bindDocumenti(){
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.docTab=b.dataset.tab;render()});
   $('#nuovoDoc').onclick=()=>{const p=S.prodotti[0];S.modal={doc:{tipo:S.docTab,righe:[{id:p.id,q:1,p:netto(p),iva:aliq(p)}]}};render()};
   document.querySelectorAll('[data-stdoc]').forEach(b=>b.onclick=()=>stampaDoc(S.documenti[+b.dataset.stdoc]));
+  document.querySelectorAll('[data-xml]').forEach(b=>b.onclick=()=>esportaXML(S.documenti[+b.dataset.xml]));
   $('#datiAz').onclick=()=>{S.modal='azienda';render()};
   $('#rubrica').onclick=()=>{S.modal='rubrica';render()};
 }
@@ -1458,6 +1459,41 @@ function stampaDoc(d){
    +(d.righe||[]).map(r=>'<tr>'+(ddt?'<td>'+(P(r.id)?P(r.id).cod:'')+'</td>':'')+'<td>'+(P(r.id)?P(r.id).nome:r.d||'')+'</td><td class="r">'+r.q+'</td>'+(ddt?'':'<td class="r">'+euro(r.p)+'</td><td class="r">'+(r.iva?r.iva+'%':'Esente')+'</td><td class="r">'+euro(r.q*r.p)+'</td>')+'</tr>').join('')+'</tbody></table>'
    +(ddt?'<p style="margin-top:40px">Firma del conducente ______________________ &nbsp;&nbsp; Firma del destinatario ______________________</p>':'<p class="r" style="margin-top:12px">Imponibile '+euro(segno*imp)+'<br>IVA '+euro(segno*iva)+'<br><b style="font-size:15px">Totale '+euro(segno*(imp+iva))+'</b></p>'+(az&&az.iban?'<p>Pagamento con bonifico: IBAN '+esc(az.iban)+'</p>':''));
   stampaFile(d.n.replace(/[^\w]+/g,'-')+'.html',html);
+}
+
+/* Fattura elettronica FatturaPA 1.2 (FPR12) per lo SdI o per il programma del commercialista */
+function esportaXML(d){
+  const az=d.az||S.azienda,cl=d.cli||S.anag.find(c=>c.rs===d.cliente);
+  const manca=[];
+  if(!az||!az.piva||!az.ind||!az.cap||!az.com)manca.push('dati completi di Dolce Caffè (Documenti → Dati azienda)');
+  if(!cl||!(cl.piva||cl.cf)||!cl.ind||!cl.cap||!cl.com)manca.push('indirizzo completo e P.IVA o C.F. del cliente');
+  if(manca.length){alert('Per la fattura elettronica mancano:\n• '+manca.join('\n• '));return}
+  const x=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;').replace(/[^\x20-\x7E -ÿ]/g,'').trim();
+  const n2=v=>(Math.round(v*100)/100).toFixed(2),pv=t=>String(t||'').replace(/\s/g,'').replace(/^IT/i,'');
+  const [gg,mm,aa]=String(d.data).split('/'),data=aa+'-'+mm.padStart(2,'0')+'-'+gg.padStart(2,'0');
+  const tipo=d.tipo==='Note di credito'?'TD04':'TD01',numero=String(d.n).replace(/^(FT|NC)\s*/,'');
+  const NAT='N4',RIF='Esente art. 10 DPR 633/72';
+  const sede=o=>'<Sede><Indirizzo>'+x(o.ind)+'</Indirizzo><CAP>'+x(String(o.cap).padStart(5,'0').slice(0,5))+'</CAP><Comune>'+x(o.com)+'</Comune>'+(o.prov?'<Provincia>'+x(String(o.prov).toUpperCase().slice(0,2))+'</Provincia>':'')+'<Nazione>IT</Nazione></Sede>';
+  const linee=[],riep={};
+  (d.righe||[]).forEach((r,i)=>{const pr=P(r.id),q=+r.q||0,pu=+r.p||0,tot=Math.round(q*pu*100)/100,al=+r.iva||0;
+    linee.push('<DettaglioLinee><NumeroLinea>'+(i+1)+'</NumeroLinea>'+(pr&&pr.cod?'<CodiceArticolo><CodiceTipo>'+(/^\d{8}$|^\d{12,14}$/.test(pr.cod)?'EAN':'INTERNO')+'</CodiceTipo><CodiceValore>'+x(pr.cod)+'</CodiceValore></CodiceArticolo>':'')+'<Descrizione>'+x(pr?pr.nome:r.d||'Articolo')+'</Descrizione><Quantita>'+q.toFixed(2)+'</Quantita><UnitaMisura>PZ</UnitaMisura><PrezzoUnitario>'+pu.toFixed(2)+'</PrezzoUnitario><PrezzoTotale>'+n2(tot)+'</PrezzoTotale><AliquotaIVA>'+al.toFixed(2)+'</AliquotaIVA>'+(al?'':'<Natura>'+NAT+'</Natura>')+'</DettaglioLinee>');
+    riep[al]=(riep[al]||0)+tot});
+  let totDoc=0;const riepXml=Object.keys(riep).map(Number).sort((a,b)=>a-b).map(al=>{const imp=Math.round(riep[al]*100)/100,iva=Math.round(imp*al)/100;totDoc+=imp+iva;
+    return '<DatiRiepilogo><AliquotaIVA>'+al.toFixed(2)+'</AliquotaIVA>'+(al?'':'<Natura>'+NAT+'</Natura>')+'<ImponibileImporto>'+n2(imp)+'</ImponibileImporto><Imposta>'+n2(iva)+'</Imposta>'+(al?'<EsigibilitaIVA>I</EsigibilitaIVA>':'<RiferimentoNormativo>'+RIF+'</RiferimentoNormativo>')+'</DatiRiepilogo>'}).join('');
+  const prog=(S.xmlSeq=(S.xmlSeq||0)+1),progStr=prog.toString(36).toUpperCase().padStart(5,'0');
+  const dest=cl.sdi&&String(cl.sdi).trim().length===7?String(cl.sdi).trim().toUpperCase():'0000000';
+  const cli=(cl.piva?'<IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>'+x(pv(cl.piva))+'</IdCodice></IdFiscaleIVA>':'')+(cl.cf&&!cl.piva?'<CodiceFiscale>'+x(String(cl.cf).toUpperCase())+'</CodiceFiscale>':(cl.cf&&cl.cf!==cl.piva?'<CodiceFiscale>'+x(String(cl.cf).toUpperCase())+'</CodiceFiscale>':''));
+  const xml='<?xml version="1.0" encoding="UTF-8"?>\n<p:FatturaElettronica versione="FPR12" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2 http://www.fatturapa.gov.it/export/fatturazione/sdi/fatturapa/v1.2/Schema_del_file_xml_FatturaPA_versione_1.2.xsd">'
+   +'<FatturaElettronicaHeader><DatiTrasmissione><IdTrasmittente><IdPaese>IT</IdPaese><IdCodice>'+x(pv(az.piva))+'</IdCodice></IdTrasmittente><ProgressivoInvio>'+progStr+'</ProgressivoInvio><FormatoTrasmissione>FPR12</FormatoTrasmissione><CodiceDestinatario>'+dest+'</CodiceDestinatario>'+(dest==='0000000'&&cl.pec?'<PECDestinatario>'+x(cl.pec)+'</PECDestinatario>':'')+'</DatiTrasmissione>'
+   +'<CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>'+x(pv(az.piva))+'</IdCodice></IdFiscaleIVA><CodiceFiscale>'+x(String(az.cf||pv(az.piva)).toUpperCase())+'</CodiceFiscale><Anagrafica><Denominazione>'+x(az.rs)+'</Denominazione></Anagrafica><RegimeFiscale>RF01</RegimeFiscale></DatiAnagrafici>'+sede(az)+'</CedentePrestatore>'
+   +'<CessionarioCommittente><DatiAnagrafici>'+cli+'<Anagrafica><Denominazione>'+x(cl.rs)+'</Denominazione></Anagrafica></DatiAnagrafici>'+sede(cl)+'</CessionarioCommittente></FatturaElettronicaHeader>'
+   +'<FatturaElettronicaBody><DatiGenerali><DatiGeneraliDocumento><TipoDocumento>'+tipo+'</TipoDocumento><Divisa>EUR</Divisa><Data>'+data+'</Data><Numero>'+x(numero)+'</Numero><ImportoTotaleDocumento>'+n2(totDoc)+'</ImportoTotaleDocumento></DatiGeneraliDocumento></DatiGenerali>'
+   +'<DatiBeniServizi>'+linee.join('')+riepXml+'</DatiBeniServizi>'
+   +'<DatiPagamento><CondizioniPagamento>TP02</CondizioniPagamento><DettaglioPagamento><ModalitaPagamento>'+(az.iban?'MP05':'MP01')+'</ModalitaPagamento><ImportoPagamento>'+n2(totDoc)+'</ImportoPagamento>'+(az.iban?'<IBAN>'+x(String(az.iban).replace(/\s/g,'').toUpperCase())+'</IBAN>':'')+'</DettaglioPagamento></DatiPagamento>'
+   +'</FatturaElettronicaBody></p:FatturaElettronica>';
+  const nome='IT'+pv(az.piva)+'_'+progStr+'.xml';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([xml],{type:'application/xml'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  d.xml=nome;render();toast('File '+nome+' scaricato: invialo allo SdI o al commercialista');
 }
 
 /* DDT nel formato classico (D.P.R. 472/1996): riquadri come i moduli prestampati */
