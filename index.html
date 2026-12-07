@@ -902,7 +902,8 @@ const Store={
   },
   async ripristina(reale){
     const st=nuovoStato(),ord=reale?{}:ordiniDemo(),vecchi=Object.keys(this.ordini);
-    if(reale)Object.assign(st,{reale:true,incassoOggi:0,scontrini:0,crediti:[],clienti:[]});
+    if(reale){const pr=this.stato||{},foto={};Object.keys(pr.mag||{}).forEach(k=>{if(pr.mag[k]&&pr.mag[k].fotoId)foto[k]={fotoId:pr.mag[k].fotoId}});
+      Object.assign(st,{reale:true,incassoOggi:0,scontrini:0,contanti:0,carte:0,crediti:[],clienti:[],documenti:[],anag:[],storia:{},dal:isoGiorno(new Date()),art:pr.art||{},azienda:pr.azienda||null,mag:foto,xmlSeq:pr.xmlSeq||0})}
     this.ultimo=JSON.stringify(st);this.stato=clone(st);this.ordini=clone(ord);
     if(this.mode==='live'){
       try{for(const id of vecchi)if(!ord[id])await this.db.doc('ordini/'+id).delete();
@@ -985,6 +986,7 @@ const GIORNI=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
 const S={view:'cassa',cat:'Tutti',carrello:[],pzBuf:'',pzMolt:0,aiRighe:null,waLinks:null,modal:null,credSel:null,ordini:[],visti:null};
 function applicaStato(st){
   S.reale=!!st.reale;S.magOn=!!st.magOn;S.cassaC=st.cassa;S.documenti=st.documenti||[];S.xmlSeq=st.xmlSeq||0;S.azienda=st.azienda||null;S.anag=st.anag||[];S.docSeq=st.docSeq&&st.docSeq.a===new Date().getFullYear()?st.docSeq:{a:new Date().getFullYear(),f:1,n:1,d:1};S.docTab=S.docTab||'Fatture';S.art=st.art||{};S.prodotti=conMagazzino(st.mag||{},S.reale,S.art);S.crediti=st.crediti;S.clienti=st.clienti;S.incassoOggi=st.incassoOggi;S.scontrini=st.scontrini;S.contanti=st.contanti||0;S.carte=st.carte||0;S.giorno=st.giorno;S.versione=st.versione||1;S.oggi=st.oggi&&st.oggi.g===st.giorno?st.oggi:{g:st.giorno,ore:{},vend:{},rep:{},cred:0};
+  S.storia=st.storia||{};S.dal=st.dal||null;if(S.reale&&S.giorno&&S.giorno!==isoGiorno(new Date())&&(S.incassoOggi||S.scontrini)&&!S.storia[S.giorno])S.storia[S.giorno]={i:Math.round((S.incassoOggi||0)*100)/100,s:S.scontrini||0};
   if(S.giorno!==isoGiorno(new Date())){S.giorno=isoGiorno(new Date());S.incassoOggi=0;S.scontrini=0;S.contanti=0;S.carte=0;S.oggi={g:S.giorno,ore:{},vend:{},rep:{},cred:0}}
   S.carrello=S.carrello.filter(r=>r.rep||S.prodotti.some(p=>p.id===r.id));
 }
@@ -992,7 +994,7 @@ function applicaOrdini(o){
   S.ordini=Object.keys(o).map(id=>({...o[id],id,righe:(o[id].righe||[]).map(r=>[r.id,r.q])})).sort((a,b)=>b.ts-a.ts);
 }
 const statoDaSalvare=()=>({versione:3,giorno:S.giorno,incassoOggi:Math.round(S.incassoOggi*100)/100,scontrini:S.scontrini,contanti:Math.round((S.contanti||0)*100)/100,carte:Math.round((S.carte||0)*100)/100,
-  reale:!!S.reale,magOn:!!S.magOn,oggi:S.oggi,cassa:S.cassaC,mag:magDa(S.prodotti,S.reale),crediti:S.crediti,clienti:S.clienti,documenti:S.documenti,docSeq:S.docSeq,xmlSeq:S.xmlSeq||0,azienda:S.azienda,anag:S.anag,art:S.art||{}});
+  reale:!!S.reale,magOn:!!S.magOn,oggi:S.oggi,cassa:S.cassaC,mag:magDa(S.prodotti,S.reale),crediti:S.crediti,clienti:S.clienti,documenti:S.documenti,docSeq:S.docSeq,xmlSeq:S.xmlSeq||0,azienda:S.azienda,anag:S.anag,art:S.art||{},storia:S.storia||{},dal:S.dal||null});
 applicaStato(clone(Store.stato));applicaOrdini(clone(Store.ordini));S.visti=new Set(S.ordini.map(o=>o.id));
 let PID=new Map(),PARR=null;const P=id=>{if(PARR!==S.prodotti||PID.size!==S.prodotti.length){PARR=S.prodotti;PID=new Map(S.prodotti.map(p=>[p.id,p]))}return PID.get(id)};
 const saldo=c=>c.mov.reduce((s,m)=>s+m.v,0);
@@ -1596,7 +1598,7 @@ function vModal(){
     <button class="sm ghost" id="addRiga" style="align-self:flex-start">+ Aggiungi riga</button>
     ${d.tipo!=='DDT'?`<div class="card stack" style="gap:4px;background:var(--soft);border-color:var(--soft)"><div class="row"><span class="muted">Imponibile</span><span class="num">${euro(imp)}</span></div><div class="row"><span class="muted">IVA</span><span class="num">${euro(iva)}</span></div><div class="row"><b>Totale</b><span class="big num" style="font-size:22px">${euro((imp+iva)*(d.tipo==='Note di credito'?-1:1))}</span></div></div>`:`<input id="docCaus" value="Vendita" placeholder="Causale del trasporto">`}
     <button class="go" id="salvaDoc">Emetti</button></div>`}
-  if(m==='reale')return `<h2>Iniziare a usarlo davvero?</h2><p class="sub">Si cancellano tutti i dati di prova: incassi, crediti, clienti delle offerte e ordini. Le giacenze partono da zero e si caricano con le fatture o con + e −. Il catalogo e le foto restano. Vale per telefono e tablet collegati.</p><div class="row" style="gap:8px"><button class="ghost" data-close style="flex:1">Annulla</button><button class="primary" id="realeOk" style="flex:1.4">Sì, parti da zero</button></div>`;
+  if(m==='reale')return `<h2>Iniziare a usarlo davvero?</h2><p class="sub">Si cancellano tutti i dati di prova: incassi, crediti, clienti delle offerte, ordini, documenti e grafici di esempio. Le giacenze partono da zero. Restano il catalogo, gli articoli che hai aggiunto o modificato, le foto e i dati dell'azienda. Vale per telefono e tablet collegati.</p><div class="row" style="gap:8px"><button class="ghost" data-close style="flex:1">Annulla</button><button class="primary" id="realeOk" style="flex:1.4">Sì, parti da zero</button></div>`;
   if(m==='ripristino')return `<h2>Ripristinare i dati demo?</h2><p class="sub">Tornano magazzino, crediti, clienti e ordini di esempio. Le prove fatte finora vengono cancellate.</p><div class="row" style="gap:8px"><button class="ghost" data-close style="flex:1">Annulla</button><button class="primary" id="ripOk" style="flex:1.4">Ripristina</button></div>`;
   return '';
 }
@@ -1695,7 +1697,7 @@ function bars(items,fmt,max){const mx=max||Math.max(...items.map(i=>i.v));return
 
 const periodi=p=>`<div class="period">${['Oggi',...Object.keys(PER)].map(x=>`<button class="${p===x?'on':''}" data-per="${x}">${x==='Oggi'?'Oggi':x==='Settimana'?'7 giorni':x==='Mese'?'30 giorni':'12 mesi'}</button>`).join('')}</div>`;
 const tab=(rows,h)=>rows.length?`<table class="mini-t"><thead><tr>${h.map((x,i)=>`<th class="${i?'r':''}">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${i?'r num':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p class="note">Ancora nessuna vendita.</p>';
-function secForn(){const sel=FORN[S.fornSel]?S.fornSel:+Object.keys(FORN)[0],A=analisiForn(sel);
+function secForn(){if(S.reale)return '';const sel=FORN[S.fornSel]?S.fornSel:+Object.keys(FORN)[0],A=analisiForn(sel);
   const rispTot=Object.keys(FORN).reduce((s,id)=>s+analisiForn(+id).risp,0);
   return `<div class="sec"><h3>Fornitore migliore per prodotto</h3><p class="why">Calcolato dalle fatture caricate con la foto. Per ogni prodotto confronta il prezzo di tutti i fornitori, riportato alla stessa unità.</p>
     <div class="save"><div><div class="muted">Risparmio possibile al mese</div><div style="font-size:12.5px;color:var(--muted)">comprando sempre dal più conveniente</div></div><b class="num">${euro(rispTot)}</b></div>
@@ -1706,7 +1708,7 @@ function secForn(){const sel=FORN[S.fornSel]?S.fornSel:+Object.keys(FORN)[0],A=a
     <tbody>${A.rows.slice().sort((a,b)=>a.ult-b.ult).map(r=>`<tr><td><span class="dot" style="background:${r.c}"></span>${r.nome}${r.best?'<span class="best">Migliore</span>':''}</td><td class="r num">${euro(r.ult)}</td><td class="r num">${euro(r.media)}</td><td class="r">${dl(r.var,true)}</td></tr>`).join('')}</tbody></table>
     <p class="muted" style="margin:10px 0 0">Se compri ${P(sel).nome.toLowerCase()} solo da <b style="color:var(--ink)">${A.best.nome}</b> risparmi circa <b class="num" style="color:var(--accent)">${euro(A.risp)}</b> al mese.</p>
   </div>`}
-function secDemo(){return `<div class="sec" style="background:var(--soft);border-color:var(--soft)"><h3>Demo</h3><p class="why">Strumenti per mostrare l'app. <span data-sync class="live" style="display:inline-flex;margin-left:4px"></span></p>
+function secDemo(){if(S.reale)return `<div class="sec" style="background:var(--soft);border-color:var(--soft)"><h3>Rappresentanti</h3><div class="stack"><button class="primary" id="vaiTablet">Apri la modalità tablet rappresentanti</button></div></div>`;return `<div class="sec" style="background:var(--soft);border-color:var(--soft)"><h3>Demo</h3><p class="why">Strumenti per mostrare l'app. <span data-sync class="live" style="display:inline-flex;margin-left:4px"></span></p>
     <div class="stack"><button class="primary" id="vaiTablet">Apri la modalità tablet rappresentanti</button>
     <button class="ghost" id="ripristina">Ripristina i dati demo</button>
     <button class="go" id="inizia">Inizia a usarlo davvero (cancella i dati di prova)</button>
@@ -1739,8 +1741,30 @@ function vOggi(){
   ${secForn()}
   ${secDemo()}`;
 }
+function vAndamentoReale(p){
+  const oggi=new Date(),day=d=>isoGiorno(d),st=S.storia||{},val=k=>k===isoGiorno(oggi)?{i:S.incassoOggi||0,s:S.scontrini||0}:(st[k]||{i:0,s:0});
+  let lab=[],cur=[],old=[],sc=0,scOld=0;
+  if(p==='Anno'){for(let m=11;m>=0;m--){const d=new Date(oggi.getFullYear(),oggi.getMonth()-m,1);lab.push(d.toLocaleDateString('it-IT',{month:'short'}));const pre=day(d).slice(0,7),preO=(d.getFullYear()-1)+pre.slice(4);let a=0,b=0;Object.keys(st).concat([isoGiorno(oggi)]).forEach(k=>{if(k.startsWith(pre)){a+=val(k).i;sc+=val(k).s}if(k.startsWith(preO)){b+=val(k).i;scOld+=val(k).s}});cur.push(Math.round(a*100)/100);old.push(Math.round(b*100)/100)}}
+  else{const n=p==='Settimana'?7:30;for(let g=n-1;g>=0;g--){const d=new Date(oggi);d.setDate(d.getDate()-g);const d2=new Date(d);d2.setDate(d2.getDate()-n);lab.push(p==='Settimana'?d.toLocaleDateString('it-IT',{weekday:'short'}):String(d.getDate()));const v=val(day(d)),w=val(day(d2));cur.push(v.i);old.push(w.i);sc+=v.s;scOld+=w.s}}
+  const inc=cur.reduce((a,b)=>a+b,0),incOld=old.reduce((a,b)=>a+b,0),med=sc?inc/sc:0,medOld=scOld?incOld/scOld:0;
+  const credTot=S.crediti.reduce((s,c)=>s+Math.max(0,saldo(c)),0);
+  const da=new Date();da.setDate(da.getDate()-(p==='Settimana'?7:p==='Mese'?30:365));
+  const ord=S.ordini.filter(o=>o.ts>=da.getTime()),rp={};ord.forEach(o=>{const r=o.rapp||'—';rp[r]=rp[r]||{o:0,v:0};rp[r].o++;rp[r].v+=totOrd(o)});
+  const dd=(a,b)=>b>0?dl(a/b-1):'';
+  return `<h2>Andamento</h2><p class="sub">Dati veri delle vendite${S.dal?' dal '+new Date(S.dal).toLocaleDateString('it-IT'):''}. Il confronto è con il periodo prima.</p>
+  ${periodi(p)}
+  <div class="tiles" style="margin-top:12px">
+    <div class="tile"><span>Incasso</span><b class="num">${euro(inc)}</b>${dd(inc,incOld)}</div>
+    <div class="tile"><span>Scontrini</span><b class="num">${sc}</b>${dd(sc,scOld)}</div>
+    <div class="tile"><span>Scontrino medio</span><b class="num">${euro(med)}</b>${dd(med,medOld)}</div>
+    <div class="tile"><span>Crediti da incassare</span><b class="num">${euro(credTot)}</b></div>
+  </div>
+  <div class="sec"><h3>Incasso ${p==='Anno'?'mese per mese':'giorno per giorno'}</h3>${inc||incOld?lineChart('ch'+p,lab,[{n:'Questo periodo',v:cur,c:'var(--accent)',area:true},{n:'Periodo prima',v:old,c:'var(--muted)',dash:true}],{axis:v=>Math.round(v)+'',tip:v=>euro(v),label:l=>l}):'<p class="note">Si riempie da solo con le vendite dei prossimi giorni.</p>'}</div>
+  <div class="sec"><h3>Rappresentanti</h3><p class="why">Ordini arrivati dal tablet nel periodo.</p>${tab(Object.keys(rp).map(r=>[r,rp[r].o,euro(rp[r].v)]),['Rappresentante','Ordini','Venduto'])}</div>
+  ${secDemo()}`;
+}
 function vAndamento(){
-  const p=S.periodo||'Oggi';if(p==='Oggi')return vOggi();const k=PER[p].k,{cur,old}=serie(p);
+  const p=S.periodo||'Oggi';if(p==='Oggi')return vOggi();if(S.reale)return vAndamentoReale(p);const k=PER[p].k,{cur,old}=serie(p);
   const inc=cur.reduce((a,b)=>a+b,0),incOld=old.reduce((a,b)=>a+b,0);
   const scontr=Math.round(inc/15.2),med=inc/scontr,medOld=incOld/Math.round(incOld/15.8);
   const credTot=S.crediti.reduce((s,c)=>s+Math.max(0,saldo(c)),0);
@@ -1785,8 +1809,8 @@ function bindAndamento(){
   document.querySelectorAll('[data-per]').forEach(b=>b.onclick=()=>{S.periodo=b.dataset.per;render()});
   document.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{S.fornSel=+b.dataset.fs;const y=scrollY;render();scrollTo(0,y)});
   $('#vaiTablet').onclick=()=>cambiaModalita('T');
-  $('#ripristina').onclick=()=>{S.modal='ripristino';render()};
-  $('#inizia').onclick=()=>{S.modal='reale';render()};
+  if($('#ripristina'))$('#ripristina').onclick=()=>{S.modal='ripristino';render()};
+  if($('#inizia'))$('#inizia').onclick=()=>{S.modal='reale';render()};
   aggiornaSync();
 }
 
@@ -1980,6 +2004,7 @@ const P=id=>PID.get(id);
 function cassaNuova(prec){return {g:oggiISO(),fondo:prec?prec.fondo:0,contanti:0,carta:0,ticket:0,credito:0,prelievi:0,versamenti:0,scontrini:0,annulli:0,resi:0,docN:prec&&prec.docN||1,storico:[],punti:prec&&prec.punti||{}}}
 function carica(st){
   ST=clone(st);
+  if(ST.reale&&ST.giorno&&ST.giorno!==oggiISO()&&(ST.incassoOggi||ST.scontrini)){ST.storia=ST.storia||{};if(!ST.storia[ST.giorno])ST.storia[ST.giorno]={i:Math.round((ST.incassoOggi||0)*100)/100,s:ST.scontrini||0}}
   if(ST.giorno!==oggiISO()){ST.giorno=oggiISO();ST.incassoOggi=0;ST.scontrini=0;ST.contanti=0;ST.carte=0;ST.oggi=null}
   if(!ST.oggi||ST.oggi.g!==ST.giorno)ST.oggi={g:ST.giorno,ore:{},vend:{},rep:{},cred:0};
   if(!ST.cassa||ST.cassa.g!==oggiISO())ST.cassa=cassaNuova(ST.cassa);
