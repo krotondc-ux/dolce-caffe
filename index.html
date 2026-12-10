@@ -912,7 +912,7 @@ const Store={
   async ripristina(reale){
     const st=nuovoStato(),ord=reale?{}:ordiniDemo(),vecchi=Object.keys(this.ordini);
     if(reale){const pr=this.stato||{},foto={};Object.keys(pr.mag||{}).forEach(k=>{if(pr.mag[k]&&pr.mag[k].fotoId)foto[k]={fotoId:pr.mag[k].fotoId}});
-      Object.assign(st,{reale:true,incassoOggi:0,scontrini:0,contanti:0,carte:0,crediti:[],clienti:[],documenti:[],anag:anagGM(),anagGM:true,storia:{},dal:isoGiorno(new Date()),art:pr.art||{},azienda:pr.azienda||null,mag:foto,xmlSeq:pr.xmlSeq||0,promo:pr.promo||[]})}
+      Object.assign(st,{reale:true,incassoOggi:0,scontrini:0,contanti:0,carte:0,crediti:[],clienti:[],documenti:[],anag:anagGM().map(c=>{const o=(pr.anag||[]).find(x=>x.cod===c.cod);return o?{...c,...o,id:c.id}:c}),anagGM:true,storia:{},dal:isoGiorno(new Date()),art:pr.art||{},azienda:pr.azienda||null,mag:foto,xmlSeq:pr.xmlSeq||0,promo:pr.promo||[]})}
     this.ultimo=JSON.stringify(st);this.stato=clone(st);this.ordini=clone(ord);
     if(this.mode==='live'){
       try{for(const id of vecchi)if(!ord[id])await this.db.doc('ordini/'+id).delete();
@@ -1498,7 +1498,7 @@ function vDocumenti(){
     <div class="tabs">${['Fatture','Note di credito','DDT'].map(t=>`<button class="${S.docTab===t?'on':''}" data-tab="${t}">${t}</button>`).join('')}</div>
     ${S.azienda?`<div class="card row" style="gap:10px"><div class="grow"><b>${esc(S.azienda.rs)}</b><div class="muted num">P.IVA ${esc(S.azienda.piva)}</div></div><button class="sm ghost" id="datiAz">Modifica</button></div>`
       :`<div class="card stack" style="background:var(--warn-soft);border-color:var(--warn-soft);gap:8px"><b>Inserisci una volta i dati di Dolce Caffè</b><span class="muted">Ragione sociale, P.IVA e indirizzo: compaiono su tutte le fatture e i DDT.</span><button class="primary" id="datiAz">Inserisci i dati</button></div>`}
-    <button class="ghost" id="rubrica">Clienti da fatturare (${S.anag.length})</button>
+    <button class="ghost" id="rubrica">Clienti e sconti (${S.anag.length})</button>
     <button class="primary" id="nuovoDoc">${S.docTab==='DDT'?'Nuovo DDT':'Nuova '+nome}</button>
     <div class="list">${lista.map(d=>`<div class="it"><div class="img" style="width:44px;height:44px"><svg viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="1.6" style="width:22px;height:22px"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg></div>
       <div class="grow"><b class="num">${d.n}</b><span class="muted">${d.cliente} · ${d.data}</span></div>
@@ -1625,11 +1625,11 @@ function vModal(){
     <p class="r" style="margin:12px 0 0">Imponibile <span class="num">${euro(totOrd(o))}</span><br>IVA <span class="num">${euro(ivaOrd(o))}</span><br><b>Totale <span class="num">${euro(totOrd(o)+ivaOrd(o))}</span></b></p></div>
     <button class="primary" id="stampaOk" style="width:100%;margin-top:12px">Scarica per la stampa</button>`}
   if(m==='azienda')return `<div class="row"><h2>Dati di Dolce Caffè</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">Si inseriscono una volta e restano salvati per tutte le fatture e i DDT.</p><div class="stack" style="gap:4px">${formCampi(CAMPI_AZ,S.azienda)}<button class="primary" id="salvaAz" style="margin-top:12px">Salva</button></div>`;
-  if(m==='rubrica')return `<div class="row"><h2>Clienti da fatturare</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">Salvati una volta, poi si scelgono quando fai una fattura o un DDT.</p>
+  if(m==='rubrica')return `<div class="row"><h2>Clienti e sconti listino</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">Salvati una volta, poi si scelgono quando fai una fattura o un DDT.</p>
     <button class="primary" id="nuovoAn" style="width:100%">+ Nuovo cliente</button>
-    <div class="list" style="margin-top:8px">${S.anag.map((c,i)=>`<button class="it" data-an="${i}" style="width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0"><span class="avatar">${iniziali(c.rs)}</span><span class="grow"><b>${esc(c.rs)}</b><span class="muted num">${c.piva?'P.IVA '+esc(c.piva):c.cf?'CF '+esc(c.cf):'Senza dati fiscali'}</span></span><span class="muted">›</span></button>`).join('')||'<p class="note">Nessun cliente salvato.</p>'}</div>`;
+    <div class="list" style="margin-top:8px">${S.anag.map((c,i)=>`<div style="display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)"><button class="it" data-an="${i}" style="flex:1;text-align:left;background:none;border:0;border-radius:0"><span class="avatar">${iniziali(c.rs)}</span><span class="grow"><b>${esc(c.rs)}</b><span class="muted num">${c.cod?'Cod. '+esc(c.cod)+' · ':''}${c.piva?'P.IVA '+esc(c.piva):c.cf?'CF '+esc(c.cf):'Senza dati fiscali'}</span></span></button><select data-ansc="${i}" title="Sconto listino" style="width:auto;min-width:92px">${[0,5,10,15].map(v=>`<option value="${v}" ${(+c.sc||0)===v?'selected':''}>${v?'−'+v+'%':'Nessuno'}</option>`).join('')}</select></div>`).join('')||'<p class="note">Nessun cliente salvato.</p>'}</div>`;
   if(m.anagEdit!==undefined){const c=m.anagEdit>=0?S.anag[m.anagEdit]:null;
-    return `<div class="row"><h2>${c?'Modifica cliente':'Nuovo cliente'}</h2><button class="sm ghost" id="anBack">Indietro</button></div><div class="stack" style="gap:4px;margin-top:8px">${formCampi(CAMPI_CL,c)}<button class="primary" id="salvaAn" style="margin-top:12px">Salva cliente</button>${c?'<button class="ghost" id="delAn" style="color:var(--bad)">Elimina cliente</button>':''}</div>`}
+    return `<div class="row"><h2>${c?'Modifica cliente':'Nuovo cliente'}</h2><button class="sm ghost" id="anBack">Indietro</button></div><div class="stack" style="gap:4px;margin-top:8px">${formCampi(CAMPI_CL,c)}<label class="muted" style="font-size:12px;font-weight:700;margin-top:4px">Sconto listino (vale anche nell'app rappresentanti)</label><select data-k="sc">${[0,5,10,15].map(v=>`<option value="${v}" ${(+(c&&c.sc)||0)===v?'selected':''}>${v?v+'%':'Nessuno sconto'}</option>`).join('')}</select><button class="primary" id="salvaAn" style="margin-top:12px">Salva cliente</button>${c?'<button class="ghost" id="delAn" style="color:var(--bad)">Elimina cliente</button>':''}</div>`}
   if(m.doc){const d=m.doc;const imp=d.righe.reduce((s,r)=>s+lt(r),0),iva=d.righe.reduce((s,r)=>s+lt(r)*r.iva/100,0);
     return `<div class="row"><h2>${{Fatture:'Nuova fattura','Note di credito':'Nuova nota di credito',DDT:'Nuovo DDT'}[d.tipo]}</h2><button class="sm ghost" data-close>Chiudi</button></div>
     <div class="stack" style="margin-top:10px"><div class="row" style="gap:8px"><select id="docCli" style="flex:1">${S.anag.length?`<optgroup label="Clienti salvati">${S.anag.map(c=>`<option value="a${c.id}" ${d.cli==='a'+c.id?'selected':''}>${esc(c.rs)}</option>`).join('')}</optgroup>`:''}<optgroup label="Altri clienti (senza dati fiscali)">${[...new Set([...S.crediti.map(c=>c.nome),...S.ordini.map(o=>o.cliente)])].filter(n=>!S.anag.some(a=>a.rs===n)).map(n=>`<option value="n:${esc(n)}" ${d.cli==='n:'+n?'selected':''}>${esc(n)}</option>`).join('')}</optgroup></select><button class="sm ghost" id="docNuovoCli">+ Nuovo</button></div>
@@ -1664,10 +1664,10 @@ function bindModal(){
   const m=S.modal;
   if(m==='scegliCredito')document.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const c=S.crediti.find(c=>c.id===+b.dataset.pc);const tot=chiudi();S.oggi.cred=Math.round(((S.oggi.cred||0)+tot)*100)/100;c.mov.push({d:oggiStr(),t:'Merce a credito',v:Math.round(tot*100)/100});S.modal=null;render();toast(euro(tot)+' a credito di '+c.nome)});
   if(m==='azienda')$('#salvaAz').onclick=()=>{const o=leggiCampi();o.prov=o.prov.toUpperCase();const e=controllaAz(o);if(e){toast(e);return}S.azienda=o;S.modal=null;render();toast('Dati di Dolce Caffè salvati')};
-  if(m==='rubrica'){$('#nuovoAn').onclick=()=>{S.modal={anagEdit:-1};render()};document.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{S.modal={anagEdit:+b.dataset.an};render()})}
+  if(m==='rubrica'){document.querySelectorAll('[data-ansc]').forEach(x=>x.onchange=()=>{const c=S.anag[+x.dataset.ansc];c.sc=+x.value;Store.salvaStato(statoDaSalvare());toast(c.rs+': sconto '+(c.sc?c.sc+'%':'tolto'))});$('#nuovoAn').onclick=()=>{S.modal={anagEdit:-1};render()};document.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{S.modal={anagEdit:+b.dataset.an};render()})}
   if(m&&m.anagEdit!==undefined){const torna=()=>{S.modal=m.ritorno?{doc:m.ritorno}:'rubrica';render()};
     $('#anBack').onclick=torna;
-    $('#salvaAn').onclick=()=>{const o=leggiCampi();o.prov=o.prov.toUpperCase();o.sdi=o.sdi.toUpperCase();o.cf=o.cf.toUpperCase();const e=controllaCl(o);if(e){toast(e);return}
+    $('#salvaAn').onclick=()=>{const o=leggiCampi();o.sc=Math.min(15,+o.sc||0);o.prov=o.prov.toUpperCase();o.sdi=o.sdi.toUpperCase();o.cf=o.cf.toUpperCase();const e=controllaCl(o);if(e){toast(e);return}
       if(m.anagEdit>=0){S.anag[m.anagEdit]={...S.anag[m.anagEdit],...o}}else{o.id=Date.now();S.anag.push(o);if(m.ritorno)m.ritorno.cli='a'+o.id}
       toast(o.rs+' salvato');torna()};
     const del=$('#delAn');if(del)del.onclick=()=>{if(!confirm('Eliminare '+S.anag[m.anagEdit].rs+' dalla rubrica?'))return;S.anag.splice(m.anagEdit,1);torna()}}
@@ -1677,11 +1677,11 @@ function bindModal(){
   if(m==='ripristino')$('#ripOk').onclick=async()=>{$('#ripOk').disabled=true;S.modal=null;S.carrello=[];S.credSel=null;S.aiRighe=null;S.waLinks=null;await Store.ripristina();S.visti=new Set(S.ordini.map(o=>o.id));S.view='cassa';render();scrollTo(0,0);toast('Dati demo ripristinati')};
   if(m&&m.stampa!==undefined)$('#stampaOk').onclick=()=>{const o=S.ordini[m.stampa];stampaFile('ordine-'+o.n+'.html','<style>body{font:13px Arial,sans-serif;padding:16mm;color:#000}table{width:100%;border-collapse:collapse;margin-top:12px}td,th{padding:6px 4px;border-bottom:1px solid #ddd;text-align:left}th{font-size:10px;text-transform:uppercase;color:#666}.r{text-align:right}.row{display:flex;justify-content:space-between}.muted{color:#666}</style>'+document.querySelector('.sheet').outerHTML)};
   if(m&&m.doc){const d=m.doc;
-    const sel=$('#docCli');if(!d.cli)d.cli=sel.value;sel.onchange=()=>{d.cli=sel.value};
+    const sel=$('#docCli');if(!d.cli)d.cli=sel.value;const scCli=()=>{const a=d.cli&&d.cli[0]==='a'?S.anag.find(c=>'a'+c.id===d.cli):null;return a?+a.sc||0:0};sel.onchange=()=>{d.cli=sel.value;const v=scCli();d.righe.forEach(r=>r.sc=v);render()};
     $('#docNuovoCli').onclick=()=>{S.modal={anagEdit:-1,ritorno:d};render()};
     document.querySelectorAll('[data-f]').forEach(el=>el.onchange=()=>{const r=d.righe[+el.dataset.i];if(el.dataset.f==='id'){r.id=+el.value;r.p=netto(P(r.id));r.iva=aliq(P(r.id))}else r[el.dataset.f]=+el.value;render()});
     document.querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>{d.righe.splice(+b.dataset.rl,1);render()});
-    $('#addRiga').onclick=()=>{const p=S.prodotti[0];d.righe.push({id:p.id,q:1,p:netto(p),iva:aliq(p)});render()};
+    $('#addRiga').onclick=()=>{const p=S.prodotti[0];d.righe.push({id:p.id,q:1,p:netto(p),iva:aliq(p),sc:scCli()});render()};
     $('#salvaDoc').onclick=()=>{const tot=d.righe.reduce((s,r)=>s+lt(r)*(1+r.iva/100),0);
       if(!d.righe.length){toast('Aggiungi almeno una riga');return}const a=S.docSeq.a;
       const an=d.cli&&d.cli[0]==='a'?S.anag.find(c=>'a'+c.id===d.cli):null,nomeCli=an?an.rs:(d.cli||'').slice(2);
@@ -1904,7 +1904,7 @@ const RAPP=[{nome:'Gino',zona:'Rappresentante Dolce Caffè',pin:'1234'}];
 const S={rapp:null,scelto:0,pin:'',cliente:0,cat:'Tutti',q:{},modal:null,n:48};
 function aggiornaDaStato(st){
   ART=conPromo(conMagazzino(st.mag||{},!!st.reale,st.art),st.promo).map(p=>({...p,lordo:p.prezzo,pienoN:p.pieno?Math.round(p.pieno/(1+aliq(p)/100)*10000)/10000:0,prezzo:netto(p),iva:aliq(p),disp:st.magOn?p.qta:Infinity,sub:'',um:'pz'}));AID=new Map(ART.map(a=>[a.id,a]));
-  {const an=(st.anag&&st.anag.length?st.anag:anagGM());const sel=CLIENTI[S.cliente]&&CLIENTI[S.cliente].nome;CLIENTI.length=0;an.forEach(a=>CLIENTI.push({nome:a.rs,citta:a.com||'',piva:a.piva||'',pag:a.cod?'Cod. '+a.cod:'',cod:a.cod||'',debito:0}));const i=CLIENTI.findIndex(c=>c.nome===sel);S.cliente=i>=0?i:0}
+  {const an=(st.anag&&st.anag.length?st.anag:anagGM());const sel=CLIENTI[S.cliente]&&CLIENTI[S.cliente].nome;CLIENTI.length=0;an.forEach(a=>CLIENTI.push({nome:a.rs,citta:a.com||'',piva:a.piva||'',pag:(a.cod?'Cod. '+a.cod:'')+(+a.sc?' · sconto '+a.sc+'%':''),cod:a.cod||'',sc:+a.sc||0,debito:0}));const i=CLIENTI.findIndex(c=>c.nome===sel);S.cliente=i>=0?i:0}
   CLIENTI.forEach(c=>{const cr=(st.crediti||[]).find(x=>x.nome===c.nome);c.debito=cr?Math.max(0,Math.round(saldoDi(cr)*100)/100):0});
   Object.keys(S.q).forEach(id=>{const a=A(+id);if(a&&S.q[id]>a.disp)S.q[id]=Math.max(0,a.disp)});
 }
@@ -1932,7 +1932,7 @@ function tasto(k){
 }
 KEY.fn=e=>{if(S.rapp||!document.getElementById('keys'))return;if(/^[0-9]$/.test(e.key))tasto(e.key);if(e.key==='Backspace')tasto('⌫')};
 const righe=()=>ART.filter(a=>S.q[a.id]>0);
-const MAXSC=15,scR=id=>(S.sc&&S.sc[id])||0,scT=()=>S.sct||0,lin=a=>a.prezzo*S.q[a.id]*(1-scComb(scR(a.id),scT())/100);
+const MAXSC=15,scR=id=>0,scT=()=>{const c=CLIENTI[S.cliente];return Math.min(MAXSC,(c&&+c.sc)||0)},lin=a=>a.prezzo*S.q[a.id]*(1-scComb(scR(a.id),scT())/100);
 const imponibile=()=>righe().reduce((s,a)=>s+lin(a),0),ivaTot=()=>righe().reduce((s,a)=>s+lin(a)*a.iva/100,0);
 function setSc(id,v){S.sc=S.sc||{};const nv=scR(id)===v?0:v;if(scComb(nv,scT())>MAXSC){toast('Sconto massimo '+MAXSC+'% (riga + ordine)');return}S.sc[id]=nv;cart()}
 function setSct(v){const nv=scT()===v?0:v;if(righe().some(a=>scComb(scR(a.id),nv)>MAXSC)){toast('Sconto massimo '+MAXSC+'% (riga + ordine)');return}S.sct=nv;cart()}
@@ -1975,9 +1975,9 @@ function cart(){
   const r=righe(),imp=imponibile(),iva=ivaTot(),scb=v=>`style="padding:3px 7px;font-size:11px;border-radius:8px;min-height:0;${v?'background:var(--accent);color:#fff;border-color:var(--accent)':''}"`;
   const pezzi=r.reduce((s,a)=>s+S.q[a.id],0);
   $('#cart').innerHTML=`<div class="top"><h2>Ordine</h2><span style="color:var(--muted);font-size:13px">${pezzi} pezzi</span></div>
-    <div class="lines">${r.length?r.map(a=>`<div class="line"><div class="thumb">${pack(a)}</div><div><b>${a.nome} ${a.sub}</b><div class="mini"><button data-c="${a.id}" data-d="-1" aria-label="Meno">−</button><span>${S.q[a.id]}</span><button data-c="${a.id}" data-d="1" aria-label="Più">+</button></div><div style="display:flex;gap:4px;margin-top:5px">${[5,10,15].map(v=>`<button data-sc="${a.id}" data-v="${v}" ${scb(scR(a.id)===v)}>−${v}%</button>`).join('')}</div></div><span class="num" style="font-weight:600;text-align:right">${scComb(scR(a.id),scT())?`<s style="color:var(--muted);font-weight:400;font-size:12px;display:block">${euro(a.prezzo*S.q[a.id])}</s>`:''}${euro(lin(a))}</span></div>`).join(''):'<p class="empty">Nessun articolo.<br>Tocca “Aggiungi” sulle schede del catalogo.</p>'}
+    <div class="lines">${r.length?r.map(a=>`<div class="line"><div class="thumb">${pack(a)}</div><div><b>${a.nome} ${a.sub}</b><div class="mini"><button data-c="${a.id}" data-d="-1" aria-label="Meno">−</button><span>${S.q[a.id]}</span><button data-c="${a.id}" data-d="1" aria-label="Più">+</button></div></div><span class="num" style="font-weight:600;text-align:right">${scComb(scR(a.id),scT())?`<s style="color:var(--muted);font-weight:400;font-size:12px;display:block">${euro(a.prezzo*S.q[a.id])}</s>`:''}${euro(lin(a))}</span></div>`).join(''):'<p class="empty">Nessun articolo.<br>Tocca “Aggiungi” sulle schede del catalogo.</p>'}
     ${ordiniMiei().length?`<div class="storico"><div style="border:0;font-weight:700;color:var(--ink);padding-top:16px">I tuoi ordini di oggi</div>${ordiniMiei().map(o=>`<div><span class="num">${o.n} · ${o.cliente}</span><span class="num">${o.stato==='Evaso'?'evaso · ':''}${euro(totOrdine(o))}</span></div>`).join('')}</div>`:''}</div>
-    <div class="foot">${r.length?`<div class="row" style="align-items:center"><span>Sconto sull'ordine</span><span style="display:flex;gap:4px">${[5,10,15].map(v=>`<button data-sct="${v}" ${scb(scT()===v)}>−${v}%</button>`).join('')}</span></div>`:''}<div class="row"><span>Imponibile</span><span class="num">${euro(imp)}</span></div><div class="row"><span>IVA</span><span class="num">${euro(iva)}</span></div>
+    <div class="foot">${r.length&&scT()?`<div class="row"><span>Sconto listino cliente</span><b class="num" style="color:var(--accent)">−${scT()}%</b></div>`:''}<div class="row"><span>Imponibile</span><span class="num">${euro(imp)}</span></div><div class="row"><span>IVA</span><span class="num">${euro(iva)}</span></div>
       <div class="tot"><span style="font-weight:700">Totale</span><b class="num">${euro(imp+iva)}</b></div>
       <button class="send" id="evadi" ${r.length?'':'disabled'}>Rivedi e invia l'ordine</button></div>`;
   document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>setQ(+b.dataset.c,(S.q[+b.dataset.c]||0)+ +b.dataset.d));
