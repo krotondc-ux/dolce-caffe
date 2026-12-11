@@ -149,7 +149,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .doc-line input,.doc-line select{padding:8px;font-size:13px}
 /* nav */
 header.top .gsync{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;margin-top:2px}header.top .gsync i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:5}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,1fr);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:5}
 nav.bottom button{border:0;border-radius:0;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--muted);font-weight:700;position:relative}
 nav.bottom svg{width:22px;height:22px}
 nav.bottom button.on{color:var(--brand)}
@@ -286,6 +286,7 @@ html,body{background:#F7F6F2}
   <button data-v="magazzino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/></svg>Magazzino</button>
   <button data-v="crediti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Crediti<span class="badge" id="bCred" title="Crediti aperti da oltre 30 giorni"></span></button>
   <button data-v="clienti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M17 4.5a3.5 3.5 0 010 7M19 14.8c1.4.9 2.2 2.6 2.5 5.2"/></svg>Offerte</button>
+  <button data-v="sconti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>Sconti</button>
   <button data-v="documenti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>Documenti</button>
   <button data-v="ordini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>Ordini<span class="badge" id="bOrd"></span></button>
 </nav>
@@ -1417,9 +1418,7 @@ function bindCrediti(){
 
 /* ---------- OFFERTE ---------- */
 function vClienti(){
-  return `<h2>Clienti</h2>
-  <div class="card stack" style="gap:8px;margin-bottom:14px"><b>Clienti e sconti listino</b><span class="muted">I ${S.anag.length} clienti dell'ingrosso con lo sconto di ciascuno (5, 10 o 15%). Lo sconto vale in automatico nell'app di Gino.</span><button class="primary" id="rubricaCl">Apri clienti e sconti (${S.anag.length})</button></div>
-  <h2 style="margin-top:6px">Offerte ai clienti</h2><p class="sub">Invia le offerte su WhatsApp ai clienti che ti hanno lasciato il numero.</p>
+  return `<h2>Offerte ai clienti</h2><p class="sub">Invia le offerte su WhatsApp ai clienti che ti hanno lasciato il numero.</p>
   <div class="stack">
     <div class="card stack" style="background:var(--soft);border-color:var(--soft);gap:8px">
       <b>Aggiungi un cliente</b>
@@ -1449,7 +1448,6 @@ function bindClienti(){
     S.waLinks=null;render();toast(n+' numeri importati'+(dup?' · '+dup+' già presenti':'')+(nocell?' · '+nocell+' senza cellulare':''))};
   const daVcf=txt=>txt.split(/BEGIN:VCARD/i).slice(1).map(b=>{b=b.replace(/\r?\n[ \t]/g,'');const fn=(b.match(/^FN[^:]*:(.*)$/mi)||[])[1];const nn=(b.match(/^N[^:]*:(.*)$/mi)||[])[1];return{nome:fn||(nn?nn.split(';').slice(0,2).reverse().join(' '):''),tel:[...b.matchAll(/^(?:item\d+\.)?TEL[^:]*:(.*)$/gmi)].map(m=>m[1])}});
   const daCsv=txt=>txt.split(/\r?\n/).slice(1).map(r=>{const c=r.split(/[;,]/);const tel=c.filter(x=>/\d{7,}/.test(x));const nome=c.filter(x=>x&&!/\d{5,}/.test(x)).slice(0,2).join(' ');return{nome,tel}});
-  $('#rubricaCl').onclick=()=>{S.modal='rubrica';render()};
   $('#ncRub').onclick=async()=>{
     if('contacts' in navigator&&navigator.contacts.select){try{const r=await navigator.contacts.select(['name','tel'],{multiple:true});importa(r.map(c=>({nome:(c.name||[])[0],tel:c.tel||[]})))}catch(e){toast('Importazione annullata')}return}
     if(!confirm('Su questo telefono la rubrica non si apre direttamente.\n\nSu iPhone: Contatti → seleziona i contatti → Condividi → Salva su File, poi scegli quel file.\nOppure scegli un file .vcf o .csv esportato dalla rubrica.\n\nScegliere il file adesso?'))return;$('#ncFile').click()};
@@ -1494,6 +1492,20 @@ function bindOrdini(){
 }
 
 /* ---------- DOCUMENTI ---------- */
+function vSconti(){
+  const n=v=>S.anag.filter(c=>(+c.sc||0)===v).length;
+  return `<h2>Sconti clienti</h2><p class="sub">Lo sconto listino di ogni cliente (massimo 15%). Si salva subito e vale in automatico negli ordini dell'app di Gino, nei DDT e nelle fatture.</p>
+  <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${[0,5,10,15].map(v=>`<span class="pill">${v?'−'+v+'%':'Senza sconto'}: <b>${n(v)}</b></span>`).join('')}</div>
+  <div class="row" style="gap:8px"><input id="scQ" placeholder="Cerca cliente, città o codice" autocomplete="off" style="flex:1" value="${esc(S.scQ||'')}"><button class="sm ghost" id="scNuovo">+ Nuovo</button></div>
+  <div class="card" style="margin-top:10px;padding:0 12px">${S.anag.map((c,i)=>`<div class="scRow" data-t="${esc((c.rs+' '+(c.com||'')+' '+(c.cod||'')).toLowerCase())}" style="display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:8px 0"><button data-scan="${i}" style="flex:1;text-align:left;background:none;border:0;padding:0"><b>${esc(c.rs)}</b><div class="muted" style="font-size:12.5px">${c.cod?'Cod. '+esc(c.cod)+' · ':''}${esc(c.com||'')}</div></button><select data-ansc="${i}" style="width:auto;min-width:110px">${[0,5,10,15].map(v=>`<option value="${v}" ${(+c.sc||0)===v?'selected':''}>${v?'−'+v+'%':'Nessuno'}</option>`).join('')}</select></div>`).join('')||'<p class="note">Nessun cliente.</p>'}</div>`;
+}
+function bindSconti(){
+  const f=()=>{const q=(S.scQ||'').toLowerCase().trim();document.querySelectorAll('.scRow').forEach(r=>r.style.display=!q||r.dataset.t.includes(q)?'':'none')};
+  $('#scQ').oninput=e=>{S.scQ=e.target.value;f()};f();
+  document.querySelectorAll('[data-ansc]').forEach(x=>x.onchange=()=>{const c=S.anag[+x.dataset.ansc];c.sc=+x.value;Store.salvaStato(statoDaSalvare());toast(c.rs+': '+(c.sc?'sconto '+c.sc+'%':'sconto tolto'))});
+  document.querySelectorAll('[data-scan]').forEach(b=>b.onclick=()=>{S.modal={anagEdit:+b.dataset.scan,daSconti:1};render()});
+  $('#scNuovo').onclick=()=>{S.modal={anagEdit:-1,daSconti:1};render()};
+}
 function vDocumenti(){
   const lista=S.documenti.filter(d=>d.tipo===S.docTab);
   const nome={Fatture:'fattura','Note di credito':'nota di credito',DDT:'DDT'}[S.docTab];
@@ -1669,7 +1681,7 @@ function bindModal(){
   if(m==='scegliCredito')document.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const c=S.crediti.find(c=>c.id===+b.dataset.pc);const tot=chiudi();S.oggi.cred=Math.round(((S.oggi.cred||0)+tot)*100)/100;c.mov.push({d:oggiStr(),t:'Merce a credito',v:Math.round(tot*100)/100});S.modal=null;render();toast(euro(tot)+' a credito di '+c.nome)});
   if(m==='azienda')$('#salvaAz').onclick=()=>{const o=leggiCampi();o.prov=o.prov.toUpperCase();const e=controllaAz(o);if(e){toast(e);return}S.azienda=o;S.modal=null;render();toast('Dati di Dolce Caffè salvati')};
   if(m==='rubrica'){document.querySelectorAll('[data-ansc]').forEach(x=>x.onchange=()=>{const c=S.anag[+x.dataset.ansc];c.sc=+x.value;Store.salvaStato(statoDaSalvare());toast(c.rs+': sconto '+(c.sc?c.sc+'%':'tolto'))});$('#nuovoAn').onclick=()=>{S.modal={anagEdit:-1};render()};document.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{S.modal={anagEdit:+b.dataset.an};render()})}
-  if(m&&m.anagEdit!==undefined){const torna=()=>{S.modal=m.ritorno?{doc:m.ritorno}:'rubrica';render()};
+  if(m&&m.anagEdit!==undefined){const torna=()=>{S.modal=m.ritorno?{doc:m.ritorno}:m.daSconti?null:'rubrica';render()};
     $('#anBack').onclick=torna;
     $('#salvaAn').onclick=()=>{const o=leggiCampi();o.sc=Math.min(15,+o.sc||0);o.prov=o.prov.toUpperCase();o.sdi=o.sdi.toUpperCase();o.cf=o.cf.toUpperCase();const e=controllaCl(o);if(e){toast(e);return}
       if(m.anagEdit>=0){S.anag[m.anagEdit]={...S.anag[m.anagEdit],...o}}else{o.id=Date.now();S.anag.push(o);if(m.ritorno)m.ritorno.cli='a'+o.id}
@@ -1858,7 +1870,7 @@ function bindAndamento(){
   aggiornaSync();
 }
 
-const V={andamento:[vAndamento,bindAndamento],cassa:[vCassa,bindCassa],magazzino:[vMagazzino,bindMagazzino],crediti:[vCrediti,bindCrediti],clienti:[vClienti,bindClienti],ordini:[vOrdini,bindOrdini],documenti:[vDocumenti,bindDocumenti]};
+const V={andamento:[vAndamento,bindAndamento],cassa:[vCassa,bindCassa],magazzino:[vMagazzino,bindMagazzino],crediti:[vCrediti,bindCrediti],clienti:[vClienti,bindClienti],ordini:[vOrdini,bindOrdini],documenti:[vDocumenti,bindDocumenti],sconti:[vSconti,bindSconti]};
 function render(){
   $('#view').innerHTML=V[S.view][0]();V[S.view][1]();
   document.querySelectorAll('.sheet-back').forEach(e=>e.remove());
