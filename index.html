@@ -1417,7 +1417,9 @@ function bindCrediti(){
 
 /* ---------- OFFERTE ---------- */
 function vClienti(){
-  return `<h2>Offerte ai clienti</h2><p class="sub">Invia le offerte su WhatsApp ai clienti che ti hanno lasciato il numero.</p>
+  return `<h2>Clienti</h2>
+  <div class="card stack" style="gap:8px;margin-bottom:14px"><b>Clienti e sconti listino</b><span class="muted">I ${S.anag.length} clienti dell'ingrosso con lo sconto di ciascuno (5, 10 o 15%). Lo sconto vale in automatico nell'app di Gino.</span><button class="primary" id="rubricaCl">Apri clienti e sconti (${S.anag.length})</button></div>
+  <h2 style="margin-top:6px">Offerte ai clienti</h2><p class="sub">Invia le offerte su WhatsApp ai clienti che ti hanno lasciato il numero.</p>
   <div class="stack">
     <div class="card stack" style="background:var(--soft);border-color:var(--soft);gap:8px">
       <b>Aggiungi un cliente</b>
@@ -1447,6 +1449,7 @@ function bindClienti(){
     S.waLinks=null;render();toast(n+' numeri importati'+(dup?' · '+dup+' già presenti':'')+(nocell?' · '+nocell+' senza cellulare':''))};
   const daVcf=txt=>txt.split(/BEGIN:VCARD/i).slice(1).map(b=>{b=b.replace(/\r?\n[ \t]/g,'');const fn=(b.match(/^FN[^:]*:(.*)$/mi)||[])[1];const nn=(b.match(/^N[^:]*:(.*)$/mi)||[])[1];return{nome:fn||(nn?nn.split(';').slice(0,2).reverse().join(' '):''),tel:[...b.matchAll(/^(?:item\d+\.)?TEL[^:]*:(.*)$/gmi)].map(m=>m[1])}});
   const daCsv=txt=>txt.split(/\r?\n/).slice(1).map(r=>{const c=r.split(/[;,]/);const tel=c.filter(x=>/\d{7,}/.test(x));const nome=c.filter(x=>x&&!/\d{5,}/.test(x)).slice(0,2).join(' ');return{nome,tel}});
+  $('#rubricaCl').onclick=()=>{S.modal='rubrica';render()};
   $('#ncRub').onclick=async()=>{
     if('contacts' in navigator&&navigator.contacts.select){try{const r=await navigator.contacts.select(['name','tel'],{multiple:true});importa(r.map(c=>({nome:(c.name||[])[0],tel:c.tel||[]})))}catch(e){toast('Importazione annullata')}return}
     if(!confirm('Su questo telefono la rubrica non si apre direttamente.\n\nSu iPhone: Contatti → seleziona i contatti → Condividi → Salva su File, poi scegli quel file.\nOppure scegli un file .vcf o .csv esportato dalla rubrica.\n\nScegliere il file adesso?'))return;$('#ncFile').click()};
