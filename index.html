@@ -1343,7 +1343,7 @@ async function stampaFile(nome,corpo){
 }
 function vModalNuovi(){
   const m=S.modal;
-  if(m==='chiave')return `<h2>Chiave Gemini</h2><p class="sub">Serve per leggere le fatture da foto. Si crea gratis su aistudio.google.com con un account Google. La chiave resta salvata solo su questo dispositivo.</p><div class="stack" style="margin-top:10px"><input id="chKey" placeholder="Incolla la chiave API" value="${LS.get('dc.gemini')||''}" autocomplete="off"><button class="primary" id="chSalva">Salva chiave</button><button class="ghost" data-close>Chiudi</button></div>`;
+  if(m==='chiave')return `<h2>Chiave Gemini</h2><p class="sub">Serve per leggere le fatture da foto e i listini in PDF. Si crea gratis su aistudio.google.com con un account Google. La chiave resta salvata solo su questo dispositivo.</p><div class="stack" style="margin-top:10px"><input id="chKey" placeholder="Incolla la chiave API" value="${LS.get('dc.gemini')||''}" autocomplete="off"><button class="primary" id="chSalva">Salva chiave</button><button class="ghost" data-close>Chiudi</button></div>`;
   if(m==='importa')return `<div class="row"><h2>Importa catalogo</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">Carica il file CSV esportato dal GM 2000. Riconosce le colonne codice a barre, descrizione, prezzo, giacenza, scorta minima, aliquota IVA e reparto.</p><div class="stack" style="margin-top:10px"><input type="file" id="impFile" accept=".csv,.txt,text/csv">${S.impRighe?`<div class="muted">${S.impRighe.nuovi} nuovi · ${S.impRighe.aggiornati} aggiornati · ${S.impRighe.da} articoli demo non presenti nel file</div><label class="row" style="gap:8px"><input type="checkbox" id="impRim" ${S.impRighe.da?'checked':''}> Rimuovi gli articoli demo non presenti nel file</label><button class="primary" id="impOk">Importa ${S.impRighe.tot} articoli</button>`:''}</div>`;
   if(m==='promo'){const d=S.pd,sel=d.ids.map(id=>P(id)).filter(Boolean);return `<div class="row"><h2>${S.promoEdit!=null?'Modifica promozione':'Nuova promozione'}</h2><button class="sm ghost" data-close>Chiudi</button></div>
     <p class="sub">Scegli i prodotti, lo sconto e le date. Vale in cassa e sul tablet dei rappresentanti.</p>
@@ -1564,7 +1564,7 @@ function bindOrdini(){
 /* ---------- DOCUMENTI ---------- */
 function vListino(){
   return `<h2>Listino prezzi</h2><p class="sub">I prezzi dei prodotti per la cassa e per l'app di Gino. Scrivi il prezzo <b>+ IVA</b>: si salva subito e il prezzo IVA compresa si calcola da solo.</p>
-  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="primary" id="liNuovo">+ Nuovo prodotto</button><button class="ghost" id="liImp">Carica un listino</button></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="primary" id="liNuovo">+ Nuovo prodotto</button><button class="ghost" id="liImp">Carica un listino</button><button class="ghost" id="liKey">${LS.get('dc.gemini')?'✓ Chiave Gemini inserita':'🔑 Inserisci chiave Gemini'}</button></div>
   <input id="liQ" placeholder="Cerca per nome o codice a barre" autocomplete="off" value="${esc(S.liQ||'')}">
   <div class="muted" id="liConta" style="font-size:12.5px;margin:8px 2px"></div>
   <div class="card" id="liLista" style="padding:0 12px"></div>
@@ -1587,6 +1587,7 @@ function bindListino(){
   $('#liAltri').onclick=()=>{S.liN+=100;lista()};
   $('#liNuovo').onclick=()=>{S.artEdit=null;S.modal='art';render()};
   $('#liImp').onclick=()=>{S.liImp=null;S.modal='listinoImp';render()};
+  $('#liKey').onclick=()=>{S.modal='chiave';render()};
   lista();
 }
 /* abbinamento listino: le parole devono coincidere e i formati (33, 1,5, 75...) pure */
