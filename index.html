@@ -149,7 +149,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .doc-line input,.doc-line select{padding:8px;font-size:13px}
 /* nav */
 header.top .gsync{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;margin-top:2px}header.top .gsync i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,1fr);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:5}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(8,1fr);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:5}
 nav.bottom button{border:0;border-radius:0;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--muted);font-weight:700;position:relative}
 nav.bottom svg{width:22px;height:22px}
 nav.bottom button.on{color:var(--brand)}
@@ -286,6 +286,7 @@ html,body{background:#F7F6F2}
   <button data-v="magazzino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/></svg>Magazzino</button>
   <button data-v="crediti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Crediti<span class="badge" id="bCred" title="Crediti aperti da oltre 30 giorni"></span></button>
   <button data-v="clienti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M17 4.5a3.5 3.5 0 010 7M19 14.8c1.4.9 2.2 2.6 2.5 5.2"/></svg>Offerte</button>
+  <button data-v="listino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/></svg>Prezzi</button>
   <button data-v="sconti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>Sconti</button>
   <button data-v="documenti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>Documenti</button>
   <button data-v="ordini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>Ordini<span class="badge" id="bOrd"></span></button>
@@ -762,7 +763,7 @@ function ordiniDemo(){
 /* ---------- CATALOGO (listino GM 2000) ---------- */
 let CAT=[],CATID=new Map(),CATCOD=new Map();
 /* i prezzi del listino sono IVA compresa: per ordini, fatture, note di credito e DDT si lavora su imponibile + IVA */
-const aliq=p=>p&&p.iva!=null?+p.iva:10,netto=p=>p?Math.round(p.prezzo/(1+aliq(p)/100)*10000)/10000:0;
+const aliq=p=>p&&p.iva!=null?+p.iva:10,netto=p=>p?(p.pn>0?+p.pn:Math.round(p.prezzo/(1+aliq(p)/100)*10000)/10000):0;
 const titolo=n=>n.toLowerCase().split(' ').map(w=>/\d/.test(w)||w.length<2?w:w[0].toUpperCase()+w.slice(1)).join(' ');
 function caricaCatalogo(arr){
   CAT=arr.map(r=>({id:r[0],cod:r[1],nomeU:r[2],nome:titolo(r[2]),prezzo:r[3],iva:r[4],cat:r[5],img:r[6]|0}));
@@ -798,12 +799,37 @@ function artFormLeggi(lista,id){const v=x=>document.getElementById(x).value.trim
 function promoAttiva(p,promo,oggi){if(!p||!promo||!promo.length)return null;oggi=oggi||isoGiorno(new Date());
   for(const x of promo){if(!x||x.off||(x.dal&&oggi<x.dal)||(x.al&&oggi>x.al)||!(x.ids||[]).includes(p.id))continue;
     const pr=x.tipo==='prezzo'?+x.v:Math.round(p.prezzo*(1-(+x.v||0)/100)*100)/100;if(pr>0&&pr<p.prezzo)return {prezzo:pr,pieno:p.prezzo,al:x.al,perc:Math.round((1-pr/p.prezzo)*100)}}return null}
-function conPromo(list,promo){if(!promo||!promo.length)return list;const o=isoGiorno(new Date());return list.map(p=>{const z=promoAttiva(p,promo,o);return z?{...p,prezzo:z.prezzo,pieno:z.pieno,promoAl:z.al}:p})}
+function conPromo(list,promo){if(!promo||!promo.length)return list;const o=isoGiorno(new Date());return list.map(p=>{const z=promoAttiva(p,promo,o);return z?{...p,prezzo:z.prezzo,pieno:z.pieno,promoAl:z.al,pn:0}:p})}
 const ggmm=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7):'';
 const scComb=(a,b)=>Math.round((1-(1-(+a||0)/100)*(1-(+b||0)/100))*10000)/100;
 const CLIENTI_GM=[["60","AL BISTRO'2.0","VIALE PIO X 146","88100","CATANZARO","CZ","04032050793"],["146","AL MORE' 2.0 MATEMA S.R.L.","VIA INDIPENDENZA 11","88100","CATANZARO","CZ","04032050793"],["77","ALTOBELLO VINCENZA BAR-TABACCHI-GIORNALI","VIALE V. GATTOLEO 20","88100","CATANZARO","CZ","00245590799"],["140","AREA SRL","VIALE A.GRAMSCI 16","80122","NAPOLI","NA","09480921213"],["28","ASSETTATI E MANGIA","VICO DELL'ONDA 2","88100","CATANZARO","CZ","03310570795"],["143","ASSOCIAZIONE FIAMME GIALLE CALABRIA","VIALE CROTONE 214B","88100","CATANZARO","CZ","02524840796"],["45","AUTOTRASPORTI CAMPAGNA DI MARINNOVA LYUDMIL","VIA ROMA 19","88051","CROPANI","CZ","03806840793"],["49","AZIENDA VINICOLA ED OLEARIA DI F.SCO LAMONARCA","VIA P. RAVANAS &C","70037","RUVO DI PUGLIA","BA","01095670723"],["29","BANDA MUSICALE DI BORGIA","VIA DELLA REPUBLBLICA","88021","BORGIA","CZ",""],["121","BAR AIELLO S.R.L.S.","VIA NAZIONALE 431","88070","BOTRICELLO","CZ","04055200796"],["93","BAR BUSCALGINO","VIA NAZIONALE","88100","CATANZARO","CZ",""],["72","BAR FIRENZE DI BARBERIO VITALIANO","VIA T. CAMPAANELLA 17/B","88100","CATANZARO","CZ","02556520795"],["27","BAR LAMANNA","VIALE ISONZO 272","88100","CATANZARO","CZ","03859540795"],["3","BAR MI.TO DI ELENA LEONE","VIA DEI CONTI FALLUC 62","88100","CATANZARO","CZ","04060280791"],["11","BAR MILLE VOGLIE 2.0","VIALE MAGNA GRECIA 298/B","88100","CATANZARO","CZ","03916100799"],["115","BAR MIRAG DI MAGRO MARCELLO","CONTRADA BASILICATA SNC","88051","CROPANI","CZ","03888950791"],["139","BAR PIETRO PIGNOLA","VIA DELLA STAZIONE, 30","88100","CATANZARO","CZ","03728330790"],["76","BAR PIZZERIA RISTORANTE LA PINETA","VIA TRE FONTANE 9","88100","CATANZARO","CZ","03125150791"],["103","BAR RISTORANTE PIZZERIA SAN MARCO","VIALE VENEZIA","88051","CROPANI","CZ","03062730795"],["88","BAR TIME OUT","CORSO LAURENZI PENTONE","88100","CATANZARO","CZ","01943840791"],["109","BARCOLLANDO DI BENITO ESPOSITO","VIA CAPRERA 148","88100","CATANZARO","CZ","03103510792"],["81","BIKE BAR & WINE IL CAVATORE DI NICOLA MERANTE","CORSO MAZZINI 6","88100","CATANZARO","CZ","02049630797"],["83","BIM BUM MOKITO COFEE DA CRIS DI MAGHEA CRISTINA","VIA TIRANNA","88100","CATANZARO","CZ","03963640796"],["64","BOB S.N.C. DI PAONESSA EDEN CRISTINA E COSENTINO","BIVIO A CAFARDA SNC PENTONE","88100","CATANZARO","CZ","03837510795"],["20","CAMB SRLS","VIA C.PISACANE,27/A","88100","CATANZARO","CZ","03684110798"],["34","CARMINE E PAKO","VIA NAZIONALE","88100","CATANZARO","CZ",""],["37","CASEIFICIO BIONAPARTE SOC COOP ARL","VIALE ISONZO","88100","CATANZARO","CZ","03274010796"],["94","CIRCOLO BOLAGNA","PIANO CASA","88100","CATANZARO","CZ","78787878787"],["55","CODISPOTI ANNA MARIA","LUNGOMARE STEFANO PUGLIESE SNC","88100","CATANZARO","CZ","03960470791"],["25","CORNER GAME 21","VIA S.MARIA 93/95","88100","CATANZARO","CZ","03766740793"],["65","CRAVE FOOD SRLS","VICO II VIA PROGRESSO 8","88100","CATANZARO","CZ","04018850794"],["16","CRUNCH S.R.L.","CORSO G.MAZZINI","88100","CATANZARO","CZ","03531580797"],["102","DANY & ROSS","VIA VERCILLO 21","88100","CATANZARO","CZ","01820100798"],["36","DOLCE ANGELO","VIA SANTA MARIA","88100","CATANZARO","CZ","03735140794"],["99","DOLCE CAFFE' SRLS","VIA TOMMASO CAMPANELLA","88100","CATANZARO","CZ","03846080798"],["111","DOTTPUNTO SRLS","VIA SAN NICOLA 8","88100","CATANZARO","CZ","03979920794"],["39","DUE G DI ALESSANDRO GIAMPA'","VIA GIOVANNI IANNONI 63","88100","CATANZARO","CZ","03976010797"],["127","DUE PUNTO ZERO DI BARBIERI DANIELE","LOC.DON ANTONIO","88050","SELLIA","CZ","03554710792"],["68","EDIL BORGO DI FRANCESCO ROTELLA","AREA 19 - VIALE DE FILIPPIS 109","88100","CATANZARO","CZ","03534250794"],["105","ELENA TOMASELLI BRA TRATTORIA MIRO'","VIA BARLAAM DA SEMINARA 14","88100","CATANZARO","CZ","04033010796"],["75","ESA SOLUTION","VIA PIO X 238","88100","CATANZARO","CZ","03689260796"],["92","ESPRESSO DI PIRRI SIMONE","VIA DELLA CHIESA 2","88100","CATANZARO","CZ","03967160791"],["91","F.LLI TALARICO S.N.C.","VIA NAZIONALE 5","55050","S.ELIA-PENTONE","CZ","02298520793"],["108","FAIR PLAY SPORT CENTER SRL","VIA FRANCESCO ACRI 20","88100","CATANZARO","CZ","03914370790"],["89","FANTASY DI NICOLAE ELENA TEODORA","VIA GIARDINELLO SNC","88051","CROPANI","CZ","03946150798"],["57","FIORENTINO","VIA LIDO","88100","CATANZARO","CZ","03860640790"],["79","FOLINO FERDINANDO","VIA DOMENICO SPANO BOULANI 93","88100","CATANZARO","CZ","01982080796"],["12","FRASSO CARBURANTI S.R.L.","VIA EMILIA LOCALITA BARONE","88100","CATANZARO","CZ","02727120798"],["24","FRUTTE E VERDURE DI SANDRO DE GREGORIO","VIA S.MARIA N 88","88100","CATANZARO","CZ","02123710796"],["30","G.E.A. S.R.L.S.","VIA REGGIO CALABRIA 12","88100","CATANZARO","CZ","03870950791"],["128","G.F.T. SRL","VIALE EUROPA 2","88100","CATANZARO","CZ","03449360795"],["101","GIROQUADRO SOCIETA' COOPERATIVA SOCIALE","VIA SOLFERINO 3","88100","CATANZARO","CZ","03924780798"],["44","GMA S.A.S SI ARMIGNACCA MATTEO & C","VIA LUCREZIA DELLA VALLE 15","88100","CATANZARO","CZ","03920200791"],["149","GOOD SUSHI SRLS","VIA LUCREZIA DELLA VALLE 18","88100","CATANZARO","CZ","03892960794"],["144","GRAN DESSERT DI CHIELLINO PAOLA","VIA LAGO AMPOLLINO 1","88100","CATANZARO","CZ","03498580798"],["116","GRANDESSERT PAOLO CHIELLINO","V. LAGO AMPOLLINO 1","88100","CATANZARO","CZ","03498580798"],["31","HAPPY BAR PRINCIPATO ALESSANDRO","VIA ENRICO DE SETA 114","88100","CATANZARO","CZ","03918930797"],["48","HORIZON SRLS","VIA DEI CONTI FALLUC 26/D","88100","CATANZARO","CZ","04003660794"],["95","HOTEL 4 LAMPINOI SAS DI MANCUSO D & C.","VIALE ANTONIO GRAMSCI 72","88050","SELLIA","CZ","03314330790"],["125","IABA DI COMMISSO GIUSEPPE","LOC.CHIUSA SNC","88050","SIMERI","CZ","02253290791"],["53","IL BELLO DELLA PIZZA SRL","VIA BENEDETTO CROCE 23","88100","CATANZARO","CZ","03979420795"],["90","IL PUNTO DI TALARICO GIUSEPPINA","VIA LA PETRIZIA N 0","88050","AMARONI","CZ","03833500790"],["124","IL SORBETTO DI GALLO SERGIO & C. SNC","VIA S. MARTIA N. 74/A","88100","CATANZARO","CZ","01852590791"],["59","ITAFOOD SRLS","TRAVERSA EMILIA 4B","88100","CATANZARO","CZ","03858010790"],["97","JOEY'S CAFE' DI MEI GIORGIA","MONTEPAONE","88060","MONTEPAONE","CZ","01868060334"],["80","KALEIDO CAFE S.R.L.S.","VIA A. MIGLIACCIO N.153/155","88100","CATANZARO","CZ","03350590794"],["138","KING PIZZA DI CRISAFULLI SALVATORE","VIA DEGLI ANGIOINI 105","88100","CATANZARO","CZ","03226230799"],["137","LA DEA BENDATA","VIA MAGNA GRECIA, 199","88100","CATANZARO","CZ","03187500792"],["78","LA FENICE SRLS RISTORANTE PIZZERIA","VIA TRE FONTANE","88100","CATANZARO","CZ","03926700794"],["104","LA GRIGLIERIA SRLS","VIA LE CASTELLA","88070","BOTRICELLO","CZ","03557150798"],["151","LA NUOVA ROMA DI ANNA MARINO","VIALE MAGNA GRECIA 251","88100","CATANZARO","CZ","04087020790"],["51","LA VERANDA SAS DI LAUGGELLI BARBARA","LOCALITA' GIOVINO","88100","CATANZARO","CZ","02697630792"],["50","L'ANGOLO DEL CAFFE' DI MAGRO MARCELLO","CONTRADA BASILICATA SNC","88050","AMARONI","CZ","03888950791"],["22","LARA S.R.L","PIAZZA CHIESA 1472","88050","AMARONI","CZ","03603790795"],["96","LOS AMIGOS","CROPANI MARINA","88051","CROPANI","CZ","02494180793"],["73","LUKOS S.R.L.S.","VIA GRADONI OSPEDALE CIVILE 11","88100","CATANZARO","CZ","03898850791"],["66","MAD'S HUB PETTINATO MATTEO","PIAZZA REGINA ELENA 15","88050","AMARONI","CZ","04013330792"],["40","MERCE SCADUTA","VIA NAZIONALE","88100","CATANZARO","CZ","03860640790"],["47","MISAIDE DI GALLELLA EMANUELA","VIA DEL MARE 10","88100","CATANZARO","CZ","03939570796"],["61","MOJITO CITY","L.ERCOLANO SIMERI CRICHI","88050","SIMERI CRICHI","CZ","03457890790"],["132","MOON BEACH DI ALESSANDRO CAROVALE","VIA NICCOLOSO DE RECCO 34","88100","CATANZARO","CZ","03304400793"],["62","MOULIN ROUGE DI ZANGARI","VIA DEGLI SVEVI 123","88100","CATANZARO","CZ","04089240792"],["145","NAPAROLA SRLS","PIAZZA DEI MARTIRI, 30","80121","NAPOLI","NA","09396791213"],["126","NAPULE' DI MATTEO MANCUSO","VIA GIOVANNI IANNONE","88100","CATANZARO","CZ","04029300797"],["63","NEGRO CARBURANTI S.R.L.S.","VIA LUCREZIA DELLA VALLE 21","88100","CATANZARO","CZ","03663520793"],["147","NIMANI SRLS","VIALE CASSIODORO 223","88100","CATANZARO","CZ","04021330792"],["113","ONESTIGROUP","VIA TOSCANA 5/7","29017","FIORENZUOLA D ARDA","PC","00934460338"],["122","OROCARNI F.LLI BORELLI SRL","VIA LUCREZIA DELLA VALLE 19/12","88100","CATANZARO","CZ","02795100797"],["119","OROCARNI ITALIA SRL","VIA GRAMSCI KM 205","88051","CROPANI","CZ","03882970795"],["106","PANIFICIO SACCO DI LA CROCE GREGORIO E FIGLI S.A.S","VIA GERMANETO","88100","CATANZARO","CZ","03841330792"],["142","PARADISE 1 SRLS","VIALE BRUTIUM 53","88100","CATANZARO","CZ","03557810797"],["131","PINGITORE ANTONELLA","VIALE DEI NORMANNI 81","88100","CATANZARO","CZ","03891830790"],["58","PIZZERIA CAPASSO","VIA NAZIONALE","88100","CATANZARO","CZ","03860640790"],["85","PIZZERIA LE TRE SORELLE DI RUSSOMANNO MARIA","VIA DELLA PACE","88050","AMARONI","CZ","03356090799"],["87","PORTA MARINA SRL","VIA CORSO MAZZINI 325","88100","CATANZARO","CZ","03189660792"],["71","PROUD TO BE DI CANINO TERESA","VIA ETTORE VITALE 86","88100","CATANZARO","CZ","03932870797"],["148","PU.CA SRLS","VIA DEI GLADIOLI","88100","CATANZARO","CZ","04037670793"],["86","PUGLIESE FRANCESCO","VIA BIAGIO MIRAGLIA 62H","88100","CATANZARO","CZ","01332680790"],["74","RISTORANTE EDEN DI CARMINE ADAMO","VIALE EUROPA 54","88100","CATANZARO","CZ","02066230794"],["23","ROGEST SRL","VIALE MAGNA GRECIA 75/20","88069","SQUILLACE","CZ","03362800793"],["114","S.H. RESTURANTS DI M.IBBA","VIA DEI TULIPANI ,34","88100","CATANZARO","CZ","03300600792"],["46","S.M. ENGINEERING SRL","VIA ANTONIO LIZZI DE FALENTA 7/C","88100","CATANZARO","CZ","03850130794"],["7","S.S.D. SPORT RING CATANZATO","VICO MONTECORVINO 1","88100","CATANZARO","CZ","03148060795"],["35","SFEN SRLS","VIA TOMMASO CAMPANELLA 55","88100","CATANZARO","CZ","03935150791"],["118","SORSI E MORSI SRL","VIA DEI GIDIOLI 7/8","88100","CATANZARO","CZ","04037670793"],["100","SPINA SANTA","VIA S.S.106 NORD LOC.SPINA SANTA","88050","SELLIA MARINA","CZ","03865180792"],["141","STAZIONE DI SERVIZIO DI CURCIO SAVERIO","VIALE DE FILIPPIS 4","88100","CATANZARO","CZ","02728400793"],["52","TABACCHERIA MIRIELLO M.","VIA DEGLI SVEVI N 145","88100","CATANZARO","CZ","03704150790"],["82","TOLOMEO GIUSEPPE FRUTTA E VERDURA","VICO PIAZZA ROMA 10","88100","CATANZARO","CZ","03394400794"],["123","TRATTORIA PIZZERIA MARE E MONTI","LOC.ROCCANI-SIMERI MERE","88100","CATANZARO","CZ","03209690795"],["84","URBAN CAFFE' DI LAURA STALTARI","VIA S.MARCELLO DA PAOLA","88100","CATANZARO","CZ","03606320798"],["150","VENERLAT 2.0 SRLS","VIALE CROTONE 27/A","88100","CATANZARO","CZ","03776370797"],["32","VILLA GUELFA SRL","VIA OTTAVIO ASSAROTTI 10","10122","TORINO","TO","02537910040"]];
 const uniscAnag=(an,del)=>{an=an||[];const dl=new Set((del||[]).map(String)),cods=new Set(an.map(a=>String(a.cod||''))),nomi=new Set(an.map(a=>(a.rs||'').toLowerCase()));const g=anagGM().filter(c=>!dl.has(c.cod)&&!cods.has(c.cod)&&!nomi.has(c.rs.toLowerCase()));return g.length?an.concat(g).sort((a,b)=>(a.rs||'').localeCompare(b.rs||'')):an};
 const anagGM=()=>CLIENTI_GM.map(([cod,rs,ind,cap,com,prov,piva])=>({id:1e6+ +cod,cod,rs,ind,cap,com,prov,piva,cf:"",sdi:"",pec:"",tel:""}));
+/* listino: prezzo netto (+IVA) */
+const fmtPn=n=>{let x=(+n||0).toFixed(4);x=x.replace(/(\.\d\d)0{1,2}$/,'$1');return x.replace('.',',')};
+const numIt=t=>{t=String(t||'').trim().replace(/€/g,'').replace(/\s/g,'');if(/,/.test(t))t=t.replace(/\./g,'').replace(',','.');return parseFloat(t)};
+/* legge un listino incollato o estratto da PDF: nome ... prezzo [+iva] [iva%] */
+function parseListino(testo){
+  const out=[];let pend='';
+  const reP=/(\d{1,5}[.,]\d{2,4}|\d{1,5}[.,]\d(?=\s*\+\s*iva))\s*(?:€\s*)?(\+\s*iva)?/gi;
+  for(let line of String(testo||'').split(/\r?\n/)){
+    line=line.replace(/\t+/g,'  ').replace(/\s+/g,' ').trim();if(!line)continue;
+    let m,last=0,trov=false;reP.lastIndex=0;
+    while((m=reP.exec(line))){
+      const prima=line.slice(last,m.index);
+      // salta numeri attaccati a lettere (es. CL33,50) se non sono il prezzo: richiede spazio prima o inizio
+      if(m.index>0&&/[A-Za-z]$/.test(line.slice(0,m.index))){continue}
+      let nome=(pend+' '+prima).replace(/€/g,'').replace(/\|/g,' ').replace(/\s+/g,' ').trim();
+      let rest=line.slice(reP.lastIndex),iva=null;const mi=rest.match(/^\s*(4|5|10|22)\s*%/);if(mi){iva=+mi[1];reP.lastIndex+=mi[0].length}
+      last=reP.lastIndex;pend='';trov=true;
+      if(/[A-Za-zÀ-ù]{2}/.test(nome)&&!/^(prezzo|totale|sconto|fino a|da €)/i.test(nome))out.push({nome:nome.slice(0,90),prezzo:numIt(m[1]),iva,piuIva:m[2]?true:null});
+    }
+    const coda=line.slice(last).trim();
+    if(coda&&/[A-Za-zÀ-ù]{2}/.test(coda))pend=(trov?'':pend+' ')+coda;else if(trov)pend='';
+    if(pend.length>120)pend=pend.slice(-120);
+  }
+  return out.filter(r=>r.prezzo>0&&r.prezzo<100000);
+}
 function conMagazzino(mag,r,art){return catEff(art).map(c=>{const m=mag&&mag[c.id];return {...c,qta:m&&m.q!=null?m.q:base(c,r),min:m&&m.min!=null?m.min:MIN_BASE,fotoId:m&&m.fotoId||undefined}})}
 function magDa(prodotti,r){const m={};prodotti.forEach(p=>{const d={};if(p.qta!==base(p,r))d.q=p.qta;if(p.min!==MIN_BASE)d.min=p.min;if(p.fotoId)d.fotoId=p.fotoId;if(Object.keys(d).length)m[p.id]=d});return m}
 const cerca=(lista,t)=>{t=(t||'').trim().toLowerCase();if(!t)return lista;const w=t.split(/\s+/);return lista.filter(p=>p.cod===t||w.every(x=>p.nomeU.toLowerCase().includes(x)||p.cod.includes(x)))};
@@ -1207,6 +1233,15 @@ $('#fotoProd').onchange=async e=>{const f=e.target.files[0];const p=fotoTarget&&
   catch(err){toast(err&&err.code==='too_large'?'Foto troppo grande (max 20 MB)':'Foto messa solo per questa sessione')}};
 
 /* ---------- IA FATTURE, ETICHETTE, IMPORT CATALOGO ---------- */
+async function leggiListinoAI(file){
+  const key=LS.get('dc.gemini');if(!key)throw {code:'no_key'};
+  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(file)});
+  const prompt='Questo è un listino prezzi di un ingrosso alimentare e bevande italiano. Estrai OGNI prodotto con il suo prezzo, anche se il listino è su più colonne o un nome va a capo. Se più prodotti condividono una riga di prezzo (es. COCA COLA L1,5 e COCA COLA ZERO L1,5 a 1,80) crea una riga per ciascuno. Rispondi solo con JSON: {"righe":[{"nome":"nome prodotto completo con formato (es. COCA COLA CL33x24)","prezzo":numero in euro,"iva":aliquota IVA se indicata (4,5,10,22) altrimenti null,"piuIva":true se il prezzo è indicato +IVA o senza IVA}]}. Ignora titoli di sezione, condizioni di sconto e totali.';
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:file.type||'application/pdf',data:b64}}]}],generationConfig:{responseMimeType:'application/json'}})});
+  if(!r.ok)throw {code:'http_'+r.status};
+  const j=await r.json(),d=JSON.parse(j.candidates[0].content.parts[0].text);
+  return (d.righe||[]).map(x=>({nome:String(x.nome||'').slice(0,90),prezzo:+x.prezzo||0,iva:x.iva==null?null:+x.iva,piuIva:x.piuIva!==false})).filter(x=>x.nome&&x.prezzo>0);
+}
 async function leggiFatturaGemini(file){
   const key=LS.get('dc.gemini');if(!key)throw {code:'no_key'};
   const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(file)});
@@ -1319,6 +1354,21 @@ function vModalNuovi(){
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><label style="display:grid;gap:4px;font-weight:700;font-size:13px">Dal<input type="date" id="pDal" value="${d.dal}"></label><label style="display:grid;gap:4px;font-weight:700;font-size:13px">Al<input type="date" id="pAl" value="${d.al}"></label></div>
     ${sel.length?`<div class="card" style="margin-top:10px;background:var(--soft);border-color:var(--soft)">${sel.slice(0,6).map(p=>{const z=promoAttiva(p,[{...d,dal:'',al:''}]);return `<div class="row"><span>${p.nome}</span><span class="num"><s class="muted">${euro(p.prezzo)}</s> <b>${z?euro(z.prezzo):'—'}</b></span></div>`}).join('')}</div>`:''}
     <div class="row" style="gap:8px;margin-top:14px">${S.promoEdit!=null?'<button class="ghost" id="pStop" style="color:var(--bad)">Termina ora</button>':''}<button class="go" id="pOk" style="flex:1">Salva promozione</button></div>`}
+  if(m==='listinoImp'){const L=S.liImp;
+    if(!L)return `<div class="row"><h2>Carica un listino</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">Aggiorna tanti prezzi insieme e aggiunge i prodotti nuovi. Prima di salvare vedi l'elenco e puoi togliere quello che non va.</p>
+      <div class="stack" style="margin-top:10px;gap:10px">
+      <label class="row" style="gap:8px"><input type="checkbox" id="liPiu" ${S.liPiu===false?'':'checked'} style="width:20px;height:20px"> I prezzi del listino sono + IVA</label>
+      <b>1. Incolla il listino</b><span class="muted" style="font-size:13px">Da Excel o Word: un prodotto per riga, con il prezzo alla fine (es. <i>COCA COLA CL33x24 15,33</i>).</span>
+      <textarea id="liTxt" rows="7" placeholder="COCA COLA CL33x24	15,33&#10;FANTA CL33x24	15,33&#10;..." style="width:100%;font-family:inherit"></textarea>
+      <button class="primary" id="liLeggi">Leggi il testo incollato</button>
+      <b style="margin-top:6px">2. Oppure carica il file</b><span class="muted" style="font-size:13px">PDF o foto del listino (letto dall'intelligenza artificiale), oppure file CSV/TXT.</span>
+      <input type="file" id="liFile" accept=".pdf,.csv,.txt,image/*,application/pdf">
+      <div class="muted" id="liStato"></div></div>`;
+    const on=L.filter(r=>r.on),nuovi=on.filter(r=>!r.id).length;
+    return `<div class="row"><h2>Controlla il listino</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">${L.length} righe lette · ${L.filter(r=>r.id).length} abbinate a prodotti esistenti. Togli la spunta a quelle sbagliate. Per le righe non trovate puoi cercare il prodotto giusto oppure spuntarle per crearle come prodotti nuovi.</p>
+      <div style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:0 10px;margin-top:8px">${L.map((r,i)=>{const p=r.id?P(r.id):null;const nv=r.net!=null?r.net:(p?r.prezzo/(1+aliq(p)/100):r.prezzo/(1+(r.iva||22)/100));
+        return `<div style="display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line);padding:8px 0"><input type="checkbox" data-lion="${i}" ${r.on?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><div class="grow" style="min-width:0"><b>${esc(r.nome)}</b> <span class="num">${fmtPn(nv)} € + IVA</span><div style="font-size:12.5px;margin-top:2px">${p?`→ <b>${esc(p.nome)}</b> <span class="muted">ora ${fmtPn(netto(p))} €</span>${r.strano?' <b style="color:#B42318">· prezzo molto diverso: controlla (confezione o pezzo singolo?)</b>':''}`:`<span style="color:#B42318">Non trovato</span> <span class="muted">${r.on?'· sarà creato come prodotto nuovo':''}</span>`}</div><input data-licerca="${i}" placeholder="${p?'Abbinato male? Cerca il prodotto giusto':'Cerca il prodotto esistente'}" style="margin-top:4px;padding:6px 8px;font-size:13px"></div></div>`}).join('')}</div>
+      <div class="row" style="gap:8px;margin-top:12px"><button class="ghost" id="liIndietro">Indietro</button><button class="go" id="liApplica" style="flex:1">Salva ${on.length} prezzi${nuovi?' ('+nuovi+' nuovi prodotti)':''}</button></div>`}
   if(m==='art'){const p=S.artEdit!=null?P(S.artEdit):null;return `<div class="row"><h2>${p?'Modifica articolo':'Nuovo articolo'}</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">Si salva subito e arriva su cassa, gestionale e tablet. Il prezzo è IVA compresa, come sullo scaffale.</p>${artFormHtml(p)}<div class="row" style="gap:8px;margin-top:14px"><button class="go" id="afOk" style="flex:1">Salva articolo</button></div>`}
   if(m==='etichette')return `<div class="row"><h2>Stampa etichette</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">Etichette da inserire dietro la targhetta del prezzo. Misura la targhetta e inserisci qui le dimensioni.</p><div class="stack" style="margin-top:10px"><div class="row" style="gap:8px"><label style="flex:1">Larghezza mm<input id="etW" class="num" type="number" value="60"></label><label style="flex:1">Altezza mm<input id="etH" class="num" type="number" value="40"></label><label style="flex:1">Copie<input id="etC" class="num" type="number" min="1" value="1"></label></div><input id="etQ" placeholder="Cerca gli articoli da stampare" autocomplete="off" value="${(S.etQ||'').replace(/"/g,'&quot;')}"><div class="muted" id="etConta">${(S.etSel||new Set()).size} selezionati</div><div class="list" id="etLista" style="max-height:40vh;overflow:auto"></div><button class="primary" id="etOk">Stampa le etichette</button></div>`;
   return '';
@@ -1339,8 +1389,28 @@ function bindModalNuovi(){
       if(d.tipo==='prezzo'){const no=d.ids.map(P).filter(p=>p&&+d.v>=p.prezzo);if(no.length){toast('Il prezzo promo deve essere più basso di: '+no[0].nome);return}}
       salvaP('Promozione salvata: '+d.ids.length+' prodott'+(d.ids.length===1?'o':'i'))};
     const st=$('#pStop');if(st)st.onclick=()=>{d.off=1;salvaP('Promozione terminata')}}
+  if(m==='listinoImp'){
+    if(!S.liImp){
+      const piu=()=>{S.liPiu=$('#liPiu').checked;return S.liPiu};
+      const pronto=r=>{if(!r.length){toast('Non ho trovato prezzi: controlla che ogni riga abbia nome e prezzo');return}S.liImp=pianoListino(r,piu());render()};
+      $('#liLeggi').onclick=()=>pronto(parseListino($('#liTxt').value));
+      $('#liFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=$('#liStato');
+        if(/\.(csv|txt)$/i.test(f.name)){pronto(parseListino(await f.text()));return}
+        st.textContent='Sto leggendo il listino… (può volerci un minuto)';
+        try{pronto(await leggiListinoAI(f))}catch(err){st.textContent='';
+          if(err&&err.code==='no_key'){S.modal='chiave';render();toast('Per leggere PDF e foto serve la chiave Gemini su questo computer. In alternativa incolla il testo.')}else toast('Non riesco a leggere il file. Prova a incollare il testo.')}};
+    }else{const L=S.liImp;
+      document.querySelectorAll('[data-lion]').forEach(x=>x.onchange=()=>{L[+x.dataset.lion].on=x.checked;render()});
+      document.querySelectorAll('[data-licerca]').forEach(x=>x.onchange=()=>{const r=L[+x.dataset.licerca],t=x.value.trim();if(!t)return;const p=cerca(S.prodotti,t)[0]||abbina('',t);if(!p){toast('Nessun prodotto trovato per "'+t+'"');return}r.id=p.id;r.on=true;r.strano=false;render()});
+      $('#liIndietro').onclick=()=>{S.liImp=null;render()};
+      $('#liApplica').onclick=()=>{let agg=0,nuovi=0,base=Date.now();S.art=S.art||{};
+        L.filter(r=>r.on).forEach((r,i)=>{if(r.id){const p=P(r.id);const v=r.net!=null?r.net:r.prezzo/(1+aliq(p)/100);if(salvaPn(r.id,v))agg++}
+          else{const iva=r.iva||22,v=r.net!=null?r.net:r.prezzo/(1+iva/100),id=base+i;S.art[id]={cod:'',nomeU:r.nome.toUpperCase(),iva,cat:'Altro',pn:Math.round(v*10000)/10000,prezzo:Math.round(v*(1+iva/100)*100)/100};nuovi++}});
+        rifaiProdotti();S.liImp=null;S.modal=null;render();toast(agg+' prezzi aggiornati'+(nuovi?' · '+nuovi+' prodotti nuovi':''))};
+    }
+  }
   if(m==='art'){const p=S.artEdit!=null?P(S.artEdit):null;const fatto=(id,t)=>{S.prodotti=conMagazzino(magDa(S.prodotti,S.reale),S.reale,S.art);Store.salvaStato(statoDaSalvare());S.modal=null;render();toast(t)};
-    $('#afOk').onclick=()=>{const d=artFormLeggi(S.prodotti,p?p.id:null);if(d.err){toast(d.err);return}S.art=S.art||{};const id=p?p.id:Date.now();S.art[id]={...(S.art[id]||{}),...d};delete S.art[id].del;S.magQ='';fatto(id,(p?'Articolo aggiornato: ':'Articolo aggiunto: ')+titolo(d.nomeU))};
+    $('#afOk').onclick=()=>{const d=artFormLeggi(S.prodotti,p?p.id:null);if(d.err){toast(d.err);return}S.art=S.art||{};const id=p?p.id:Date.now();S.art[id]={...(S.art[id]||{}),...d};delete S.art[id].del;if(!p||Math.abs((+p.prezzo||0)-d.prezzo)>0.004||aliq(p)!==d.iva)delete S.art[id].pn;S.magQ='';fatto(id,(p?'Articolo aggiornato: ':'Articolo aggiunto: ')+titolo(d.nomeU))};
     const del=$('#afDel');if(del)del.onclick=()=>{if(!confirm('Eliminare "'+p.nome+'"? Non comparirà più in cassa e nei listini.'))return;S.art=S.art||{};S.art[p.id]={...(S.art[p.id]||{}),del:1};fatto(p.id,'Articolo eliminato')}}
   if(m==='chiave')$('#chSalva').onclick=()=>{const k=$('#chKey').value.trim();if(k){LS.set('dc.gemini',k);toast('Chiave salvata su questo dispositivo')}else{localStorage.removeItem('dc.gemini');toast('Chiave rimossa')}S.modal=null;render()};
   if(m==='importa'){
@@ -1492,6 +1562,46 @@ function bindOrdini(){
 }
 
 /* ---------- DOCUMENTI ---------- */
+function vListino(){
+  return `<h2>Listino prezzi</h2><p class="sub">I prezzi dei prodotti per la cassa e per l'app di Gino. Scrivi il prezzo <b>+ IVA</b>: si salva subito e il prezzo IVA compresa si calcola da solo.</p>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="primary" id="liNuovo">+ Nuovo prodotto</button><button class="ghost" id="liImp">Carica un listino</button></div>
+  <input id="liQ" placeholder="Cerca per nome o codice a barre" autocomplete="off" value="${esc(S.liQ||'')}">
+  <div class="muted" id="liConta" style="font-size:12.5px;margin:8px 2px"></div>
+  <div class="card" id="liLista" style="padding:0 12px"></div>
+  <button class="ghost" id="liAltri" style="width:100%;margin-top:10px">Mostra altri</button>`;
+}
+function salvaPn(id,v){const p=P(id);if(!p||!(v>0))return false;const iva=aliq(p);S.art=S.art||{};
+  S.art[id]={...(S.art[id]||{}),pn:Math.round(v*10000)/10000,prezzo:Math.round(v*(1+iva/100)*100)/100};
+  if(!CAT.some(c=>c.id===id)&&!S.art[id].nomeU)S.art[id].nomeU=p.nomeU;return true}
+function rifaiProdotti(){S.prodotti=conMagazzino(magDa(S.prodotti,S.reale),S.reale,S.art);Store.salvaStato(statoDaSalvare())}
+function bindListino(){
+  S.liN=S.liN||60;
+  const lista=()=>{const tutti=cerca(S.prodotti,S.liQ);const l=tutti.slice(0,S.liN);
+    $('#liConta').textContent=(S.liQ?tutti.length+' trovati':tutti.length+' prodotti')+(tutti.length>l.length?' · ne vedi '+l.length:'');
+    $('#liAltri').style.display=tutti.length>l.length?'':'none';
+    $('#liLista').innerHTML=l.map(p=>`<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:9px 0"><div class="grow" style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis">${esc(p.nome)}</b><div class="muted" style="font-size:12px">${p.cod?esc(p.cod)+' · ':''}${esc(p.cat||'')} · IVA ${aliq(p)}%${p.pieno?' · <b style="color:#B42318">in offerta</b>':''}</div></div><label style="display:grid;gap:2px;font-size:11px;font-weight:700;color:var(--muted);text-align:right">+ IVA €<input data-lp="${p.id}" inputmode="decimal" value="${fmtPn(netto(p.pieno?{...p,prezzo:p.pieno,pn:(S.art&&S.art[p.id]&&S.art[p.id].pn)||0}:p))}" style="width:92px;text-align:right"></label><div style="width:74px;text-align:right"><div class="muted" style="font-size:11px">IVA incl.</div><b class="num" data-li="${p.id}">${euro(p.pieno||p.prezzo)}</b></div><button class="sm ghost" data-le="${p.id}" title="Modifica">✎</button></div>`).join('')||'<p class="note">Nessun prodotto trovato.</p>';
+    $('#liLista').querySelectorAll('[data-lp]').forEach(x=>x.onchange=()=>{const id=+x.dataset.lp,v=numIt(x.value);if(!(v>0)){toast('Scrivi un prezzo valido');return}
+      if(salvaPn(id,v)){rifaiProdotti();const p=P(id);x.value=fmtPn(v);const e=$('#liLista').querySelector(`[data-li="${id}"]`);if(e)e.textContent=euro(p.pieno||p.prezzo);toast(p.nome+': '+fmtPn(v)+' € + IVA')}});
+    $('#liLista').querySelectorAll('[data-le]').forEach(b=>b.onclick=()=>{S.artEdit=+b.dataset.le;S.modal='art';render()})};
+  $('#liQ').oninput=e=>{S.liQ=e.target.value;S.liN=60;lista()};
+  $('#liAltri').onclick=()=>{S.liN+=100;lista()};
+  $('#liNuovo').onclick=()=>{S.artEdit=null;S.modal='art';render()};
+  $('#liImp').onclick=()=>{S.liImp=null;S.modal='listinoImp';render()};
+  lista();
+}
+/* abbinamento listino: le parole devono coincidere e i formati (33, 1,5, 75...) pure */
+function abbinaListino(nome){
+  const nums=t=>(t.toUpperCase().replace(/X\s*\d+/g,' ').match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>String(parseFloat(x.replace(',','.'))));
+  const tk=t=>t.toUpperCase().replace(/[^A-Z0-9À-Ù ]/g,' ').split(/\s+/).filter(w=>w.length>1&&!/\d/.test(w)&&!['CL','ML','LT','PZ','GR','KG'].includes(w));
+  const w=tk(nome),n=nums(nome);if(!w.length)return null;let best=null,bs=0;
+  for(const p of S.prodotti){const pw=tk(p.nomeU);if(!pw.length)continue;let c=0;w.forEach(x=>{if(pw.includes(x))c++});let sc=c/Math.max(w.length,pw.length);
+    if(n.length){const pn=nums(p.nomeU);if(!n.every(x=>pn.includes(x)))sc*=0.4}
+    if(sc>bs){bs=sc;best=p}}
+  return bs>=0.6?best:null}
+function pianoListino(righe,piuIva){
+  return righe.map(r=>{const p=abbinaListino(r.nome);const net=(r.piuIva??piuIva)?r.prezzo:null;
+    let strano=false;if(p){const nv=net!=null?net:r.prezzo/(1+aliq(p)/100),old=netto(p);strano=old>0&&(nv/old>2.5||nv/old<0.4)}
+    return {nome:r.nome,prezzo:r.prezzo,net,iva:r.iva,id:p?p.id:null,on:!!p&&!strano,strano}})}
 function vSconti(){
   const n=v=>S.anag.filter(c=>(+c.sc||0)===v).length;
   return `<h2>Sconti clienti</h2><p class="sub">Lo sconto listino di ogni cliente (massimo 15%). Si salva subito e vale in automatico negli ordini dell'app di Gino, nei DDT e nelle fatture.</p>
@@ -1628,7 +1738,7 @@ function stampaDDT(d){
 function vModal(){
   if(S.modal==='paga')return vPaga();
   if(S.modal==='chiusura')return vChiusura();
-  if(['etichette','importa','chiave','art','promo'].includes(S.modal))return vModalNuovi();
+  if(['etichette','importa','chiave','art','promo','listinoImp'].includes(S.modal))return vModalNuovi();
   const m=S.modal;
   if(m==='scegliCredito'){const tot=totCarr();
     return `<h2>Metti a credito</h2><p class="sub">${euro(tot)} sul conto di:</p><div>${S.crediti.map(c=>`<button class="debt" data-pc="${c.id}"><span class="avatar">${iniziali(c.nome)}</span><span style="flex:1"><b>${c.nome}</b><div class="muted">deve già ${euro(saldo(c))}</div></span><span class="muted">›</span></button>`).join('')}</div><button class="ghost" data-close style="width:100%;margin-top:12px">Annulla</button>`}
@@ -1674,7 +1784,7 @@ function bindModal(){
     $('#pagaCont').onclick=()=>fine('c');$('#pagaCarta').onclick=()=>fine('k');
     return;
   }
-  if(['etichette','importa','chiave','art','promo'].includes(S.modal)){bindModalNuovi();return}
+  if(['etichette','importa','chiave','art','promo','listinoImp'].includes(S.modal)){bindModalNuovi();return}
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{S.modal=null;render()});
   $('#mback').onclick=e=>{if(e.target.id==='mback'){S.modal=null;render()}};
   const m=S.modal;
@@ -1870,7 +1980,7 @@ function bindAndamento(){
   aggiornaSync();
 }
 
-const V={andamento:[vAndamento,bindAndamento],cassa:[vCassa,bindCassa],magazzino:[vMagazzino,bindMagazzino],crediti:[vCrediti,bindCrediti],clienti:[vClienti,bindClienti],ordini:[vOrdini,bindOrdini],documenti:[vDocumenti,bindDocumenti],sconti:[vSconti,bindSconti]};
+const V={andamento:[vAndamento,bindAndamento],cassa:[vCassa,bindCassa],magazzino:[vMagazzino,bindMagazzino],crediti:[vCrediti,bindCrediti],clienti:[vClienti,bindClienti],ordini:[vOrdini,bindOrdini],documenti:[vDocumenti,bindDocumenti],sconti:[vSconti,bindSconti],listino:[vListino,bindListino]};
 function render(){
   $('#view').innerHTML=V[S.view][0]();V[S.view][1]();
   document.querySelectorAll('.sheet-back').forEach(e=>e.remove());
