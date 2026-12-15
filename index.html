@@ -2108,7 +2108,7 @@ function side(){
   const cnt={};ART.forEach(a=>cnt[a.cat]=(cnt[a.cat]||0)+1);
   const nL=ART.filter(a=>a.lst).length;
   const cats=['Tutti',...(nL?['Listino']:[]),...Object.keys(REP).filter(c=>cnt[c])];
-  $('#side').innerHTML='<div class="t">Reparti</div>'+cats.map(c=>`<button class="${S.cat===c?'on':''}" data-cat="${c}">${c==='Listino'?'⭐ Listino Dolce Caffè':c}<small class="num">${c==='Tutti'?ART.length:c==='Listino'?nL:cnt[c]}</small></button>`).join('');
+  $('#side').innerHTML='<div class="t">Reparti</div>'+cats.map(c=>`<button class="${S.cat===c?'on':''}" data-cat="${c}">${c==='Listino'?'Gino':c}<small class="num">${c==='Tutti'?ART.length:c==='Listino'?nL:cnt[c]}</small></button>`).join('');
   document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;S.n=48;side();grid();document.querySelector('.catalog').scrollTop=0});
 }
 function cliente(){
@@ -2123,7 +2123,7 @@ function grid(){
   let lista=cerca(ART.filter(a=>S.cat==='Tutti'||(S.cat==='Listino'?a.lst:a.cat===S.cat)),t);
   if(!t&&S.cat==='Tutti')lista=lista.slice().sort((a,b)=>(b.img>0)-(a.img>0));
   const tutti=lista.length;lista=lista.slice(0,S.n);
-  $('#titolo').textContent=S.cat==='Tutti'?'Catalogo':S.cat==='Listino'?'Listino Dolce Caffè':S.cat;
+  $('#titolo').textContent=S.cat==='Tutti'?'Catalogo':S.cat==='Listino'?'Gino':S.cat;
   $('#conta').textContent=tutti+' articoli';
   $('#grid').innerHTML=lista.map(a=>{const q=S.q[a.id]||0;return `<article class="card ${q?'sel':''}">
     <button class="img" data-plus="${a.id}" aria-label="Aggiungi ${a.nome}" ${a.disp<=0?'disabled':''}>${pack(a)}</button>${stock(a)}
