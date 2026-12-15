@@ -766,7 +766,7 @@ let CAT=[],CATID=new Map(),CATCOD=new Map();
 const aliq=p=>p&&p.iva!=null?+p.iva:10,netto=p=>p?(p.pn>0?+p.pn:Math.round(p.prezzo/(1+aliq(p)/100)*10000)/10000):0;
 const titolo=n=>n.toLowerCase().split(' ').map(w=>/\d/.test(w)||w.length<2?w:w[0].toUpperCase()+w.slice(1)).join(' ');
 function caricaCatalogo(arr){
-  CAT=arr.map(r=>({id:r[0],cod:r[1],nomeU:r[2],nome:titolo(r[2]),prezzo:r[3],iva:r[4],cat:r[5],img:r[6]|0,...(r[7]>0?{pn:r[7]}:{})}));
+  CAT=arr.map(r=>({id:r[0],cod:r[1],nomeU:r[2],nome:titolo(r[2]),prezzo:r[3],iva:r[4],cat:r[5],img:r[6]|0,...(r[7]>0?{pn:r[7],lst:1}:{})}));
   CATID=new Map(CAT.map(p=>[p.id,p]));CATCOD=new Map(CAT.map(p=>[p.cod,p]));
 }
 function trova(re){const p=CAT.find(p=>re.test(p.nomeU)&&p.img)||CAT.find(p=>re.test(p.nomeU));return p?p.id:CAT[0].id}
@@ -1437,7 +1437,7 @@ function bindModalNuovi(){
       $('#liIndietro').onclick=()=>{S.liImp=null;render()};
       $('#liApplica').onclick=()=>{let agg=0,nuovi=0,base=Date.now();S.art=S.art||{};
         L.filter(r=>r.on).forEach((r,i)=>{if(r.id){const p=P(r.id);const v=r.net!=null?r.net:r.prezzo/(1+aliq(p)/100);if(salvaPn(r.id,v))agg++}
-          else{const iva=r.iva||22,v=r.net!=null?r.net:r.prezzo/(1+iva/100),id=base+i;S.art[id]={cod:'',nomeU:r.nome.toUpperCase(),iva,cat:'Altro',pn:Math.round(v*10000)/10000,prezzo:Math.round(v*(1+iva/100)*100)/100};nuovi++}});
+          else{const iva=r.iva||22,v=r.net!=null?r.net:r.prezzo/(1+iva/100),id=base+i;S.art[id]={lst:1,cod:'',nomeU:r.nome.toUpperCase(),iva,cat:'Altro',pn:Math.round(v*10000)/10000,prezzo:Math.round(v*(1+iva/100)*100)/100};nuovi++}});
         rifaiProdotti();S.liImp=null;S.modal=null;render();toast(agg+' prezzi aggiornati'+(nuovi?' · '+nuovi+' prodotti nuovi':''))};
     }
   }
@@ -2106,8 +2106,9 @@ function stock(a){return a.disp<=0?'<span class="pill out stock">Esaurito</span>
 
 function side(){
   const cnt={};ART.forEach(a=>cnt[a.cat]=(cnt[a.cat]||0)+1);
-  const cats=['Tutti',...Object.keys(REP).filter(c=>cnt[c])];
-  $('#side').innerHTML='<div class="t">Reparti</div>'+cats.map(c=>`<button class="${S.cat===c?'on':''}" data-cat="${c}">${c}<small class="num">${c==='Tutti'?ART.length:cnt[c]}</small></button>`).join('');
+  const nL=ART.filter(a=>a.lst).length;
+  const cats=['Tutti',...(nL?['Listino']:[]),...Object.keys(REP).filter(c=>cnt[c])];
+  $('#side').innerHTML='<div class="t">Reparti</div>'+cats.map(c=>`<button class="${S.cat===c?'on':''}" data-cat="${c}">${c==='Listino'?'⭐ Listino Dolce Caffè':c}<small class="num">${c==='Tutti'?ART.length:c==='Listino'?nL:cnt[c]}</small></button>`).join('');
   document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;S.n=48;side();grid();document.querySelector('.catalog').scrollTop=0});
 }
 function cliente(){
@@ -2119,10 +2120,10 @@ function cliente(){
 }
 function grid(){
   const t=$('#q').value;
-  let lista=cerca(ART.filter(a=>S.cat==='Tutti'||a.cat===S.cat),t);
+  let lista=cerca(ART.filter(a=>S.cat==='Tutti'||(S.cat==='Listino'?a.lst:a.cat===S.cat)),t);
   if(!t&&S.cat==='Tutti')lista=lista.slice().sort((a,b)=>(b.img>0)-(a.img>0));
   const tutti=lista.length;lista=lista.slice(0,S.n);
-  $('#titolo').textContent=S.cat==='Tutti'?'Catalogo':S.cat;
+  $('#titolo').textContent=S.cat==='Tutti'?'Catalogo':S.cat==='Listino'?'Listino Dolce Caffè':S.cat;
   $('#conta').textContent=tutti+' articoli';
   $('#grid').innerHTML=lista.map(a=>{const q=S.q[a.id]||0;return `<article class="card ${q?'sel':''}">
     <button class="img" data-plus="${a.id}" aria-label="Aggiungi ${a.nome}" ${a.disp<=0?'disabled':''}>${pack(a)}</button>${stock(a)}
