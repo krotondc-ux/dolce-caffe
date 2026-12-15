@@ -1256,8 +1256,9 @@ async function chiediGemini(parts){
   let ultimo=null;
   for(const m of ['gemini-2.5-flash','gemini-flash-latest']){
     for(let t=0;t<3;t++){let r;
-      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json'}})})}
-      catch(e){ultimo={code:'rete'};await new Promise(z=>setTimeout(z,1200));continue}
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),45000);
+      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json'}})});clearTimeout(tm)}
+      catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete'};await new Promise(z=>setTimeout(z,1200));continue}
       if(r.ok)return r.json();
       let msg='';try{msg=((await r.json()).error||{}).message||''}catch(e){}
       ultimo={code:'http_'+r.status,msg};
@@ -1271,6 +1272,7 @@ function msgFoto(e){const c=(e&&e.code)||'',m=(e&&e.msg)||'';
   if(c==='http_400')return /api key/i.test(m)?'Chiave Gemini non valida: incollala di nuovo':'Gemini non accetta la foto'+(m?': '+m.slice(0,70):'');
   if(c==='http_503')return 'Gemini è sovraccarico, riprova tra poco';
   if(c==='rete')return 'Nessuna connessione a internet';
+  if(c==='timeout')return 'Gemini non ha risposto in tempo: riprova con una foto più piccola o tra poco';
   if(c==='parse'||c==='vuoto')return 'Non riesco a leggere i prodotti da questa foto: avvicinati e inquadra bene la fattura';
   return 'Lettura non riuscita ('+(c||'errore')+(m?': '+m.slice(0,60):'')+')'}
 async function leggiFotoProdotti(file){
@@ -1669,9 +1671,9 @@ function bindListino(){
   $('#liFoto').onclick=()=>$('#liFotoIn').click();
   $('#liFotoIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
     if(!LS.get('dc.gemini')){S.modal='chiave';render();toast('Per leggere la foto serve la chiave Gemini su questo dispositivo');return}
-    toast('Sto leggendo la fattura… (qualche secondo)');
-    try{const r=await leggiFotoProdotti(f);if(!r.length){toast('Non ho trovato prodotti nella foto: riprova più vicino e nitida');return}S.fn=r;S.modal='fotoNuovi';render()}
-    catch(err){if(err&&err.code==='no_key'){S.modal='chiave';render();return}toast(msgFoto(err))}};
+    const bn=document.createElement('div');bn.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#1a1a2e;color:#fff;padding:16px;text-align:center;font:600 16px system-ui;box-shadow:0 2px 12px #0006';bn.textContent='⏳ Sto leggendo la fattura… non chiudere, ci vogliono 10-30 secondi';document.body.appendChild(bn);
+    try{const r=await leggiFotoProdotti(f);bn.remove();if(!r.length){alert('Non ho trovato prodotti nella foto: riprova più vicino e nitida');return}S.fn=r;S.modal='fotoNuovi';render()}
+    catch(err){bn.remove();if(err&&err.code==='no_key'){S.modal='chiave';render();return}alert(msgFoto(err))}};
   $('#liKey').onclick=()=>{S.modal='chiave';render()};
   lista();barra();
 }
