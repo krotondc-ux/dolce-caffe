@@ -1244,29 +1244,29 @@ async function leggiListinoAI(file){
 }
 /* foto di una fattura, DDT, etichetta o confezione: propone i prodotti NON ancora in catalogo */
 const conTempo=(p,ms,code)=>Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj({code:code||'timeout'}),ms))]);
-async function riduciFoto(file,max){max=max||1800;
+async function riduciFoto(file,max){max=max||1400;
   try{const url=URL.createObjectURL(file);
     const img=await conTempo(new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url}),8000);
     const k=Math.min(1,max/Math.max(img.width,img.height));
     const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    const bl=await conTempo(new Promise(res=>c.toBlob(res,'image/jpeg',0.88)),8000);return bl||file}
+    const bl=await conTempo(new Promise(res=>c.toBlob(res,'image/jpeg',0.8)),8000);return bl||file}
   catch(e){return file}}
 async function chiediGemini(parts){
   const key=LS.get('dc.gemini');if(!key)throw {code:'no_key'};
   let ultimo=null;
-  for(const m of ['gemini-2.5-flash','gemini-flash-latest']){
+  for(const m of ['gemini-2.5-flash','gemini-flash-latest','gemini-2.0-flash']){
     for(let t=0;t<3;t++){let r;
-      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),45000);
-      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json'}})});}
-      catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete'};if(ultimo.code==='timeout')throw ultimo;await new Promise(z=>setTimeout(z,1200));continue}
-      if(r.ok){try{const jj=await r.json();clearTimeout(tm);return jj}catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete'};if(ultimo.code==='timeout')throw ultimo;await new Promise(z=>setTimeout(z,1200));continue}}
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),35000);
+      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:Object.assign({responseMimeType:'application/json',temperature:0},/2\.5|latest/.test(m)?{thinkingConfig:{thinkingBudget:0}}:{})})});}
+      catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete'};if(ultimo.code==='timeout')break;await new Promise(z=>setTimeout(z,1200));continue}
+      if(r.ok){try{const jj=await r.json();clearTimeout(tm);return jj}catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete'};if(ultimo.code==='timeout')break;await new Promise(z=>setTimeout(z,1200));continue}}
       clearTimeout(tm);
       let msg='';try{msg=((await r.json()).error||{}).message||''}catch(e){}
       ultimo={code:'http_'+r.status,msg};
       if(r.status===503||(r.status===429&&t<1)){await new Promise(z=>setTimeout(z,1500*(t+1)));continue}
       break}
-    if(!ultimo||ultimo.code!=='http_404')break}
+    if(!ultimo||(ultimo.code!=='http_404'&&ultimo.code!=='timeout'))break}
   throw ultimo||{code:'rete'}}
 function msgFoto(e){const c=(e&&e.code)||'',m=(e&&e.msg)||'';
   if(c==='http_429')return 'Gemini: limite gratuito raggiunto, riprova tra qualche minuto';
