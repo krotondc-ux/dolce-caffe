@@ -1596,9 +1596,10 @@ function bindOrdini(){
 /* ---------- DOCUMENTI ---------- */
 function vListino(){
   return `<h2>Listino prezzi</h2><p class="sub">I prezzi dei prodotti per la cassa e per l'app di Gino. Scrivi il prezzo <b>+ IVA</b>: si salva subito e il prezzo IVA compresa si calcola da solo.</p>
-  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="primary" id="liNuovo">+ Nuovo prodotto</button><button class="ghost" id="liFoto">📷 Aggiungi da foto</button><input type="file" id="liFotoIn" accept="image/*" style="display:none"><button class="ghost" id="liImp">Carica un listino</button><button class="ghost" id="liKey">${LS.get('dc.gemini')?'✓ Chiave Gemini inserita':'🔑 Inserisci chiave Gemini'}</button></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="primary" id="liNuovo">+ Nuovo prodotto</button><button class="ghost" id="liSelez">☑ Seleziona</button><button class="ghost" id="liFoto">📷 Aggiungi da foto</button><input type="file" id="liFotoIn" accept="image/*" style="display:none"><button class="ghost" id="liImp">Carica un listino</button><button class="ghost" id="liKey">${LS.get('dc.gemini')?'✓ Chiave Gemini inserita':'🔑 Inserisci chiave Gemini'}</button></div>
   <input id="liQ" placeholder="Cerca per nome o codice a barre" autocomplete="off" value="${esc(S.liQ||'')}">
   <div class="muted" id="liConta" style="font-size:12.5px;margin:8px 2px"></div>
+  <div id="liBar" style="display:none;position:sticky;top:0;z-index:5;background:var(--bg,#fff);padding:8px 0;gap:8px;flex-wrap:wrap;align-items:center"></div>
   <div class="card" id="liLista" style="padding:0 12px"></div>
   <button class="ghost" id="liAltri" style="width:100%;margin-top:10px">Mostra altri</button>`;
 }
@@ -1611,10 +1612,20 @@ function bindListino(){
   const lista=()=>{const tutti=cerca(S.prodotti,S.liQ);const l=tutti.slice(0,S.liN);
     $('#liConta').textContent=(S.liQ?tutti.length+' trovati':tutti.length+' prodotti')+(tutti.length>l.length?' · ne vedi '+l.length:'');
     $('#liAltri').style.display=tutti.length>l.length?'':'none';
-    $('#liLista').innerHTML=l.map(p=>`<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:9px 0"><div class="grow" style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis">${esc(p.nome)}</b><div class="muted" style="font-size:12px">${p.cod?esc(p.cod)+' · ':''}${esc(p.cat||'')} · IVA ${aliq(p)}%${p.pieno?' · <b style="color:#B42318">in offerta</b>':''}</div></div><label style="display:grid;gap:2px;font-size:11px;font-weight:700;color:var(--muted);text-align:right">+ IVA €<input data-lp="${p.id}" inputmode="decimal" value="${fmtPn(netto(p.pieno?{...p,prezzo:p.pieno,pn:(S.art&&S.art[p.id]&&S.art[p.id].pn)||0}:p))}" style="width:92px;text-align:right"></label><div style="width:74px;text-align:right"><div class="muted" style="font-size:11px">IVA incl.</div><b class="num" data-li="${p.id}">${euro(p.pieno||p.prezzo)}</b></div><button class="sm ghost" data-le="${p.id}" title="Modifica">✎</button></div>`).join('')||'<p class="note">Nessun prodotto trovato.</p>';
+    $('#liLista').innerHTML=l.map(p=>`<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:9px 0">${S.liSel?`<input type="checkbox" data-ls="${p.id}" ${S.liSel.has(p.id)?'checked':''} style="width:22px;height:22px;flex:none">`:''}<div class="grow" style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis">${esc(p.nome)}</b><div class="muted" style="font-size:12px">${p.cod?esc(p.cod)+' · ':''}${esc(p.cat||'')} · IVA ${aliq(p)}%${p.pieno?' · <b style="color:#B42318">in offerta</b>':''}</div></div><label style="display:grid;gap:2px;font-size:11px;font-weight:700;color:var(--muted);text-align:right">+ IVA €<input data-lp="${p.id}" inputmode="decimal" value="${fmtPn(netto(p.pieno?{...p,prezzo:p.pieno,pn:(S.art&&S.art[p.id]&&S.art[p.id].pn)||0}:p))}" style="width:92px;text-align:right"></label><div style="width:74px;text-align:right"><div class="muted" style="font-size:11px">IVA incl.</div><b class="num" data-li="${p.id}">${euro(p.pieno||p.prezzo)}</b></div><button class="sm ghost" data-le="${p.id}" title="Modifica">✎</button></div>`).join('')||'<p class="note">Nessun prodotto trovato.</p>';
     $('#liLista').querySelectorAll('[data-lp]').forEach(x=>x.onchange=()=>{const id=+x.dataset.lp,v=numIt(x.value);if(!(v>0)){toast('Scrivi un prezzo valido');return}
       if(salvaPn(id,v)){rifaiProdotti();const p=P(id);x.value=fmtPn(v);const e=$('#liLista').querySelector(`[data-li="${id}"]`);if(e)e.textContent=euro(p.pieno||p.prezzo);toast(p.nome+': '+fmtPn(v)+' € + IVA')}});
     $('#liLista').querySelectorAll('[data-le]').forEach(b=>b.onclick=()=>{S.artEdit=+b.dataset.le;S.modal='art';render()})};
+  const barra=()=>{const b=$('#liBar');if(!b)return;if(!S.liSel){b.style.display='none';$('#liSelez').textContent='☑ Seleziona';return}
+    $('#liSelez').textContent='✕ Esci dalla selezione';b.style.display='flex';const n=S.liSel.size;
+    b.innerHTML=`<b>${n} selezionat${n===1?'o':'i'}</b><button class="sm ghost" id="liTutti">Seleziona i ${cerca(S.prodotti,S.liQ).length} trovati</button><button class="sm ghost" id="liNessuno">Nessuno</button><button class="sm go" id="liElimina" style="margin-left:auto;background:#B42318" ${n?'':'disabled'}>Elimina ${n||''}</button>`;
+    $('#liTutti').onclick=()=>{cerca(S.prodotti,S.liQ).forEach(p=>S.liSel.add(p.id));lista();barra()};
+    $('#liNessuno').onclick=()=>{S.liSel.clear();lista();barra()};
+    $('#liElimina').onclick=()=>{const ids=[...S.liSel];if(!ids.length)return;
+      if(!confirm('Eliminare '+ids.length+' prodott'+(ids.length===1?'o':'i')+'? Non compariranno più in cassa, nei listini e sul tablet.'))return;
+      S.art=S.art||{};ids.forEach(id=>{S.art[id]={...(S.art[id]||{}),del:1}});S.liSel=null;rifaiProdotti();lista();barra();toast(ids.length+' prodott'+(ids.length===1?'o eliminato':'i eliminati'))}};
+  $('#liSelez').onclick=()=>{S.liSel=S.liSel?null:new Set();lista();barra()};
+  $('#liLista').addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('[data-ls]');if(!c||!S.liSel)return;const id=+c.dataset.ls;c.checked?S.liSel.add(id):S.liSel.delete(id);barra()});
   $('#liQ').oninput=e=>{S.liQ=e.target.value;S.liN=60;lista()};
   $('#liAltri').onclick=()=>{S.liN+=100;lista()};
   $('#liNuovo').onclick=()=>{S.artEdit=null;S.modal='art';render()};
@@ -1626,7 +1637,7 @@ function bindListino(){
     try{const r=await leggiFotoProdotti(f);if(!r.length){toast('Non ho trovato prodotti nella foto: riprova più vicino e nitida');return}S.fn=r;S.modal='fotoNuovi';render()}
     catch(err){if(err&&err.code==='no_key'){S.modal='chiave';render();return}toast('Lettura non riuscita, riprova con una foto più nitida')}};
   $('#liKey').onclick=()=>{S.modal='chiave';render()};
-  lista();
+  lista();barra();
 }
 /* abbinamento listino: le parole devono coincidere e i formati (33, 1,5, 75...) pure */
 function abbinaListino(nome){
