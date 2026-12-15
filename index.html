@@ -1259,7 +1259,7 @@ async function chiediGemini(parts){
     for(let t=0;t<3;t++){let r;
       const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),45000);
       try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json'}})});}
-      catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete'};await new Promise(z=>setTimeout(z,1200));continue}
+      catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete'};if(ultimo.code==='timeout')throw ultimo;await new Promise(z=>setTimeout(z,1200));continue}
       if(r.ok){try{const jj=await r.json();clearTimeout(tm);return jj}catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete'};if(ultimo.code==='timeout')throw ultimo;await new Promise(z=>setTimeout(z,1200));continue}}
       clearTimeout(tm);
       let msg='';try{msg=((await r.json()).error||{}).message||''}catch(e){}
