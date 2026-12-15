@@ -1243,18 +1243,51 @@ async function leggiListinoAI(file){
   return (d.righe||[]).map(x=>({nome:String(x.nome||'').slice(0,90),prezzo:+x.prezzo||0,iva:x.iva==null?null:+x.iva,piuIva:x.piuIva!==false})).filter(x=>x.nome&&x.prezzo>0);
 }
 /* foto di una fattura, DDT, etichetta o confezione: propone i prodotti NON ancora in catalogo */
-async function leggiFotoProdotti(file){
+async function riduciFoto(file,max){max=max||1800;
+  try{const url=URL.createObjectURL(file);
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    const k=Math.min(1,max/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    const bl=await new Promise(res=>c.toBlob(res,'image/jpeg',0.88));return bl||file}
+  catch(e){return file}}
+async function chiediGemini(parts){
   const key=LS.get('dc.gemini');if(!key)throw {code:'no_key'};
-  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(file)});
-  const prompt='Questa è la foto di una fattura, un DDT, un cartellino prezzo o la confezione di un prodotto di un negozio alimentare italiano. Estrai ogni prodotto distinto. Rispondi solo con JSON: {"righe":[{"ean":"codice a barre se stampato, altrimenti stringa vuota","nome":"nome prodotto con formato (es. Coca Cola 1,5 L)","iva":aliquota IVA in percentuale se indicata (4, 10 o 22) altrimenti null,"prezzo":prezzo di vendita al pubblico IVA compresa in euro SOLO se è scritto su cartellino o scaffale, altrimenti 0}]}. Non inventare righe; ignora trasporto, sconti e totali.';
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:file.type||'image/jpeg',data:b64}}]}],generationConfig:{responseMimeType:'application/json'}})});
-  if(!r.ok)throw {code:'http_'+r.status};
-  const j=await r.json(),d=JSON.parse(j.candidates[0].content.parts[0].text);
+  let ultimo=null;
+  for(const m of ['gemini-2.5-flash','gemini-flash-latest']){
+    for(let t=0;t<3;t++){let r;
+      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json'}})})}
+      catch(e){ultimo={code:'rete'};await new Promise(z=>setTimeout(z,1200));continue}
+      if(r.ok)return r.json();
+      let msg='';try{msg=((await r.json()).error||{}).message||''}catch(e){}
+      ultimo={code:'http_'+r.status,msg};
+      if(r.status===503||(r.status===429&&t<1)){await new Promise(z=>setTimeout(z,1500*(t+1)));continue}
+      break}
+    if(!ultimo||ultimo.code!=='http_404')break}
+  throw ultimo||{code:'rete'}}
+function msgFoto(e){const c=(e&&e.code)||'',m=(e&&e.msg)||'';
+  if(c==='http_429')return 'Gemini: limite gratuito raggiunto, riprova tra qualche minuto';
+  if(c==='http_403')return 'Chiave Gemini non valida o non abilitata: creane una nuova';
+  if(c==='http_400')return /api key/i.test(m)?'Chiave Gemini non valida: incollala di nuovo':'Gemini non accetta la foto'+(m?': '+m.slice(0,70):'');
+  if(c==='http_503')return 'Gemini è sovraccarico, riprova tra poco';
+  if(c==='rete')return 'Nessuna connessione a internet';
+  if(c==='parse'||c==='vuoto')return 'Non riesco a leggere i prodotti da questa foto: avvicinati e inquadra bene la fattura';
+  return 'Lettura non riuscita ('+(c||'errore')+(m?': '+m.slice(0,60):'')+')'}
+async function leggiFotoProdotti(file){
+  const f=await riduciFoto(file);
+  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
+  const prompt='Questa è la foto di una fattura o DDT di un fornitore (o di un cartellino prezzo o di una confezione) di un negozio alimentare italiano. Estrai ogni riga di merce, una per prodotto. Rispondi solo con JSON: {"righe":[{"ean":"codice a barre (EAN, 8 o 13 cifre) se è stampato accanto al prodotto, altrimenti stringa vuota","nome":"nome del prodotto come scritto, con formato (es. Coca Cola 1,5 L)","prezzo":prezzo unitario del prodotto in euro SENZA IVA come scritto in fattura (numero), 0 se non c\'è,"iva":aliquota IVA in percentuale se indicata (4, 10 o 22) altrimenti null}]}. Non inventare righe e non inventare codici a barre. Ignora trasporto, sconti, totali e righe senza merce.';
+  const j=await chiediGemini([{text:prompt},{inline_data:{mime_type:f.type||'image/jpeg',data:b64}}]);
+  const parts=(((j.candidates||[])[0]||{}).content||{}).parts;
+  let txt=parts&&parts[0]&&parts[0].text||'';if(!txt)throw {code:'vuoto'};
+  txt=txt.replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'').trim();
+  let d;try{d=JSON.parse(txt)}catch(e){throw {code:'parse'}}
+  if(Array.isArray(d))d={righe:d};
   const norm=c=>String(c||'').replace(/\D/g,'').replace(/^0+/,'');
   return (d.righe||[]).map(x=>{const ean=String(x.ean||'').replace(/\D/g,''),nome=String(x.nome||'').trim().slice(0,90);
     const esatto=ean?S.prodotti.find(p=>p.cod&&norm(p.cod)===norm(ean)):null;
     const simile=!esatto&&nome?abbina('',nome):null;
-    return {ean,nome,iva:[4,5,10,22].includes(+x.iva)?+x.iva:22,prezzo:+x.prezzo>0?+x.prezzo:0,cat:'Altro',esiste:esatto?esatto.nome:'',simile:simile?simile.nome:'',on:!esatto&&!!nome}}).filter(x=>x.nome);
+    return {ean:/^\d{8,14}$/.test(ean)?ean:'',nome,iva:[4,5,10,22].includes(+x.iva)?+x.iva:22,prezzo:+x.prezzo>0?+x.prezzo:0,cat:'Altro',esiste:esatto?esatto.nome:'',simile:simile?simile.nome:'',on:!esatto&&!!nome}}).filter(x=>x.nome);
 }
 async function leggiFatturaGemini(file){
   const key=LS.get('dc.gemini');if(!key)throw {code:'no_key'};
@@ -1369,13 +1402,13 @@ function vModalNuovi(){
     ${sel.length?`<div class="card" style="margin-top:10px;background:var(--soft);border-color:var(--soft)">${sel.slice(0,6).map(p=>{const z=promoAttiva(p,[{...d,dal:'',al:''}]);return `<div class="row"><span>${p.nome}</span><span class="num"><s class="muted">${euro(p.prezzo)}</s> <b>${z?euro(z.prezzo):'—'}</b></span></div>`}).join('')}</div>`:''}
     <div class="row" style="gap:8px;margin-top:14px">${S.promoEdit!=null?'<button class="ghost" id="pStop" style="color:var(--bad)">Termina ora</button>':''}<button class="go" id="pOk" style="flex:1">Salva promozione</button></div>`}
   if(m==='fotoNuovi'){const L=S.fn||[],cats=[...new Set(CAT.map(c=>c.cat))].sort(),sel=L.filter(r=>r.on).length;
-    return `<div class="row"><h2>Prodotti letti dalla foto</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">${L.length} letti · ${L.filter(r=>r.esiste).length} già in catalogo. Controlla nome e prezzo (IVA compresa, come sullo scaffale), togli la spunta a quelli che non vuoi.</p>
+    return `<div class="row"><h2>Prodotti letti dalla fattura</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">${L.length} letti · ${L.filter(r=>r.esiste).length} già in catalogo. Controlla nome e prezzo (+ IVA, come in fattura): se manca il codice a barre scrivilo nella casella arancione. Poi tocca Salva.</p>
       <div style="max-height:55vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:0 10px;margin-top:8px">${L.map((r,i)=>`<div style="border-bottom:1px solid var(--line);padding:10px 0;display:grid;gap:6px">
         <label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-fnon="${i}" ${r.on?'checked':''} style="width:22px;height:22px;flex:none"><input data-fnn="${i}" value="${esc(r.nome)}" style="flex:1;min-width:0"></label>
         ${r.esiste?`<div class="muted" style="font-size:12.5px">Già in catalogo: <b>${esc(r.esiste)}</b></div>`:(r.simile?`<div style="font-size:12.5px;color:#B42318">Simile a <b>${esc(r.simile)}</b>: controlla che non sia già presente</div>`:'')}
-        <div style="display:grid;grid-template-columns:1.2fr .8fr 1.2fr;gap:6px"><input data-fnp="${i}" inputmode="decimal" placeholder="Prezzo € IVA incl." value="${r.prezzo>0?fmtPn(r.prezzo).replace(/(,\d\d)0+$/,'$1'):''}"><select data-fni="${i}">${ART_IVA.map(([v,t])=>`<option value="${v}" ${r.iva===v?'selected':''}>${t}</option>`).join('')}</select><select data-fnc="${i}">${cats.map(c=>`<option ${r.cat===c?'selected':''}>${c}</option>`).join('')}</select></div>
-        <div class="muted" style="font-size:12px">${r.ean?'Codice a barre '+esc(r.ean):'Senza codice a barre'}</div></div>`).join('')}</div>
-      <div class="row" style="gap:8px;margin-top:12px"><button class="ghost" id="fnIndietro">Annulla</button><button class="go" id="fnOk" style="flex:1" ${sel?'':'disabled'}>Aggiungi ${sel} prodott${sel===1?'o':'i'}</button></div>`}
+        <input data-fnb="${i}" inputmode="numeric" autocomplete="off" placeholder="${r.ean?'Codice a barre':'Codice a barre mancante: scrivilo qui'}" value="${esc(r.ean)}" style="${r.ean?'':'border:2px solid #F59E0B;background:#FFFBEB'}">
+        <div style="display:grid;grid-template-columns:1.2fr .8fr 1.2fr;gap:6px"><input data-fnp="${i}" inputmode="decimal" placeholder="Prezzo € + IVA" value="${r.prezzo>0?fmtPn(r.prezzo):''}"><select data-fni="${i}">${ART_IVA.map(([v,t])=>`<option value="${v}" ${r.iva===v?'selected':''}>${t}</option>`).join('')}</select><select data-fnc="${i}">${cats.map(c=>`<option ${r.cat===c?'selected':''}>${c}</option>`).join('')}</select></div></div>`).join('')}</div>
+      <div class="row" style="gap:8px;margin-top:12px"><button class="ghost" id="fnIndietro">Annulla</button><button class="go" id="fnOk" style="flex:1" ${sel?'':'disabled'}>Salva ${sel} prodott${sel===1?'o':'i'}</button></div>`}
   if(m==='listinoImp'){const L=S.liImp;
     if(!L)return `<div class="row"><h2>Carica un listino</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">Aggiorna tanti prezzi insieme e aggiunge i prodotti nuovi. Prima di salvare vedi l'elenco e puoi togliere quello che non va.</p>
       <div class="stack" style="margin-top:10px;gap:10px">
@@ -1412,15 +1445,18 @@ function bindModalNuovi(){
       salvaP('Promozione salvata: '+d.ids.length+' prodott'+(d.ids.length===1?'o':'i'))};
     const st=$('#pStop');if(st)st.onclick=()=>{d.off=1;salvaP('Promozione terminata')}}
   if(m==='fotoNuovi'){const L=S.fn||[];
-    const sync=()=>{L.forEach((r,i)=>{const n=document.querySelector('[data-fnn="'+i+'"]');if(!n)return;r.nome=n.value.trim();const v=numIt(document.querySelector('[data-fnp="'+i+'"]').value);r.prezzo=v>0?v:0;r.iva=+document.querySelector('[data-fni="'+i+'"]').value;r.cat=document.querySelector('[data-fnc="'+i+'"]').value})};
+    const g=(k,i)=>document.querySelector('['+k+'="'+i+'"]');
+    const sync=()=>{L.forEach((r,i)=>{const n=g('data-fnn',i);if(!n)return;r.nome=n.value.trim();r.ean=g('data-fnb',i).value.replace(/\s+/g,'');const v=numIt(g('data-fnp',i).value);r.prezzo=v>0?v:0;r.iva=+g('data-fni',i).value;r.cat=g('data-fnc',i).value})};
     document.querySelectorAll('[data-fnon]').forEach(x=>x.onchange=()=>{sync();L[+x.dataset.fnon].on=x.checked;render()});
     $('#fnIndietro').onclick=()=>{S.fn=null;S.modal=null;render()};
     $('#fnOk').onclick=()=>{sync();const on=L.filter(r=>r.on);
       const male=on.find(r=>!r.nome||!(r.prezzo>0));if(male){toast('Scrivi il prezzo di: '+(male.nome||'prodotto senza nome'));return}
+      const brutto=on.find(r=>r.ean&&!/^\d{8,14}$/.test(r.ean));if(brutto){toast('Codice a barre non valido per: '+brutto.nome+' (servono 8-14 cifre)');return}
       const dup=on.find(r=>r.ean&&S.prodotti.some(p=>p.cod===r.ean));if(dup){toast('Codice a barre già presente: '+dup.nome);return}
+      const dup2=on.find((r,i)=>r.ean&&on.findIndex(z=>z.ean===r.ean)!==i);if(dup2){toast('Codice a barre ripetuto: '+dup2.nome);return}
       S.art=S.art||{};const base=Date.now();let n=0;
-      on.forEach((r,i)=>{const v=r.prezzo/(1+r.iva/100);S.art[base+i]={cod:r.ean||'',nomeU:r.nome.toUpperCase(),iva:r.iva,cat:r.cat||'Altro',pn:Math.round(v*10000)/10000,prezzo:Math.round(r.prezzo*100)/100};n++});
-      rifaiProdotti();S.fn=null;S.modal=null;render();toast(n+' prodott'+(n===1?'o aggiunto':'i aggiunti')+': li vedono cassa, gestionale e tablet')}}
+      on.forEach((r,i)=>{S.art[base+i]={cod:r.ean||'',nomeU:r.nome.toUpperCase(),iva:r.iva,cat:r.cat||'Altro',pn:Math.round(r.prezzo*10000)/10000,prezzo:Math.round(r.prezzo*(1+r.iva/100)*100)/100};n++});
+      rifaiProdotti();S.fn=null;S.modal=null;render();toast(n+' prodott'+(n===1?'o salvato':'i salvati')+': li vedono cassa, gestionale e tablet')}}
   if(m==='listinoImp'){
     if(!S.liImp){
       const piu=()=>{S.liPiu=$('#liPiu').checked;return S.liPiu};
@@ -1633,9 +1669,9 @@ function bindListino(){
   $('#liFoto').onclick=()=>$('#liFotoIn').click();
   $('#liFotoIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
     if(!LS.get('dc.gemini')){S.modal='chiave';render();toast('Per leggere la foto serve la chiave Gemini su questo dispositivo');return}
-    toast('Sto leggendo la foto…');
+    toast('Sto leggendo la fattura… (qualche secondo)');
     try{const r=await leggiFotoProdotti(f);if(!r.length){toast('Non ho trovato prodotti nella foto: riprova più vicino e nitida');return}S.fn=r;S.modal='fotoNuovi';render()}
-    catch(err){if(err&&err.code==='no_key'){S.modal='chiave';render();return}toast('Lettura non riuscita, riprova con una foto più nitida')}};
+    catch(err){if(err&&err.code==='no_key'){S.modal='chiave';render();return}toast(msgFoto(err))}};
   $('#liKey').onclick=()=>{S.modal='chiave';render()};
   lista();barra();
 }
