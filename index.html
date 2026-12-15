@@ -1242,6 +1242,20 @@ async function leggiListinoAI(file){
   const j=await r.json(),d=JSON.parse(j.candidates[0].content.parts[0].text);
   return (d.righe||[]).map(x=>({nome:String(x.nome||'').slice(0,90),prezzo:+x.prezzo||0,iva:x.iva==null?null:+x.iva,piuIva:x.piuIva!==false})).filter(x=>x.nome&&x.prezzo>0);
 }
+/* foto di una fattura, DDT, etichetta o confezione: propone i prodotti NON ancora in catalogo */
+async function leggiFotoProdotti(file){
+  const key=LS.get('dc.gemini');if(!key)throw {code:'no_key'};
+  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(file)});
+  const prompt='Questa è la foto di una fattura, un DDT, un cartellino prezzo o la confezione di un prodotto di un negozio alimentare italiano. Estrai ogni prodotto distinto. Rispondi solo con JSON: {"righe":[{"ean":"codice a barre se stampato, altrimenti stringa vuota","nome":"nome prodotto con formato (es. Coca Cola 1,5 L)","iva":aliquota IVA in percentuale se indicata (4, 10 o 22) altrimenti null,"prezzo":prezzo di vendita al pubblico IVA compresa in euro SOLO se è scritto su cartellino o scaffale, altrimenti 0}]}. Non inventare righe; ignora trasporto, sconti e totali.';
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:file.type||'image/jpeg',data:b64}}]}],generationConfig:{responseMimeType:'application/json'}})});
+  if(!r.ok)throw {code:'http_'+r.status};
+  const j=await r.json(),d=JSON.parse(j.candidates[0].content.parts[0].text);
+  const norm=c=>String(c||'').replace(/\D/g,'').replace(/^0+/,'');
+  return (d.righe||[]).map(x=>{const ean=String(x.ean||'').replace(/\D/g,''),nome=String(x.nome||'').trim().slice(0,90);
+    const esatto=ean?S.prodotti.find(p=>p.cod&&norm(p.cod)===norm(ean)):null;
+    const simile=!esatto&&nome?abbina('',nome):null;
+    return {ean,nome,iva:[4,5,10,22].includes(+x.iva)?+x.iva:22,prezzo:+x.prezzo>0?+x.prezzo:0,cat:'Altro',esiste:esatto?esatto.nome:'',simile:simile?simile.nome:'',on:!esatto&&!!nome}}).filter(x=>x.nome);
+}
 async function leggiFatturaGemini(file){
   const key=LS.get('dc.gemini');if(!key)throw {code:'no_key'};
   const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(file)});
@@ -1354,6 +1368,14 @@ function vModalNuovi(){
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><label style="display:grid;gap:4px;font-weight:700;font-size:13px">Dal<input type="date" id="pDal" value="${d.dal}"></label><label style="display:grid;gap:4px;font-weight:700;font-size:13px">Al<input type="date" id="pAl" value="${d.al}"></label></div>
     ${sel.length?`<div class="card" style="margin-top:10px;background:var(--soft);border-color:var(--soft)">${sel.slice(0,6).map(p=>{const z=promoAttiva(p,[{...d,dal:'',al:''}]);return `<div class="row"><span>${p.nome}</span><span class="num"><s class="muted">${euro(p.prezzo)}</s> <b>${z?euro(z.prezzo):'—'}</b></span></div>`}).join('')}</div>`:''}
     <div class="row" style="gap:8px;margin-top:14px">${S.promoEdit!=null?'<button class="ghost" id="pStop" style="color:var(--bad)">Termina ora</button>':''}<button class="go" id="pOk" style="flex:1">Salva promozione</button></div>`}
+  if(m==='fotoNuovi'){const L=S.fn||[],cats=[...new Set(CAT.map(c=>c.cat))].sort(),sel=L.filter(r=>r.on).length;
+    return `<div class="row"><h2>Prodotti letti dalla foto</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">${L.length} letti · ${L.filter(r=>r.esiste).length} già in catalogo. Controlla nome e prezzo (IVA compresa, come sullo scaffale), togli la spunta a quelli che non vuoi.</p>
+      <div style="max-height:55vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:0 10px;margin-top:8px">${L.map((r,i)=>`<div style="border-bottom:1px solid var(--line);padding:10px 0;display:grid;gap:6px">
+        <label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-fnon="${i}" ${r.on?'checked':''} style="width:22px;height:22px;flex:none"><input data-fnn="${i}" value="${esc(r.nome)}" style="flex:1;min-width:0"></label>
+        ${r.esiste?`<div class="muted" style="font-size:12.5px">Già in catalogo: <b>${esc(r.esiste)}</b></div>`:(r.simile?`<div style="font-size:12.5px;color:#B42318">Simile a <b>${esc(r.simile)}</b>: controlla che non sia già presente</div>`:'')}
+        <div style="display:grid;grid-template-columns:1.2fr .8fr 1.2fr;gap:6px"><input data-fnp="${i}" inputmode="decimal" placeholder="Prezzo € IVA incl." value="${r.prezzo>0?fmtPn(r.prezzo).replace(/(,\d\d)0+$/,'$1'):''}"><select data-fni="${i}">${ART_IVA.map(([v,t])=>`<option value="${v}" ${r.iva===v?'selected':''}>${t}</option>`).join('')}</select><select data-fnc="${i}">${cats.map(c=>`<option ${r.cat===c?'selected':''}>${c}</option>`).join('')}</select></div>
+        <div class="muted" style="font-size:12px">${r.ean?'Codice a barre '+esc(r.ean):'Senza codice a barre'}</div></div>`).join('')}</div>
+      <div class="row" style="gap:8px;margin-top:12px"><button class="ghost" id="fnIndietro">Annulla</button><button class="go" id="fnOk" style="flex:1" ${sel?'':'disabled'}>Aggiungi ${sel} prodott${sel===1?'o':'i'}</button></div>`}
   if(m==='listinoImp'){const L=S.liImp;
     if(!L)return `<div class="row"><h2>Carica un listino</h2><button class="sm ghost" data-close>Chiudi</button></div><p class="sub">Aggiorna tanti prezzi insieme e aggiunge i prodotti nuovi. Prima di salvare vedi l'elenco e puoi togliere quello che non va.</p>
       <div class="stack" style="margin-top:10px;gap:10px">
@@ -1389,6 +1411,16 @@ function bindModalNuovi(){
       if(d.tipo==='prezzo'){const no=d.ids.map(P).filter(p=>p&&+d.v>=p.prezzo);if(no.length){toast('Il prezzo promo deve essere più basso di: '+no[0].nome);return}}
       salvaP('Promozione salvata: '+d.ids.length+' prodott'+(d.ids.length===1?'o':'i'))};
     const st=$('#pStop');if(st)st.onclick=()=>{d.off=1;salvaP('Promozione terminata')}}
+  if(m==='fotoNuovi'){const L=S.fn||[];
+    const sync=()=>{L.forEach((r,i)=>{const n=document.querySelector('[data-fnn="'+i+'"]');if(!n)return;r.nome=n.value.trim();const v=numIt(document.querySelector('[data-fnp="'+i+'"]').value);r.prezzo=v>0?v:0;r.iva=+document.querySelector('[data-fni="'+i+'"]').value;r.cat=document.querySelector('[data-fnc="'+i+'"]').value})};
+    document.querySelectorAll('[data-fnon]').forEach(x=>x.onchange=()=>{sync();L[+x.dataset.fnon].on=x.checked;render()});
+    $('#fnIndietro').onclick=()=>{S.fn=null;S.modal=null;render()};
+    $('#fnOk').onclick=()=>{sync();const on=L.filter(r=>r.on);
+      const male=on.find(r=>!r.nome||!(r.prezzo>0));if(male){toast('Scrivi il prezzo di: '+(male.nome||'prodotto senza nome'));return}
+      const dup=on.find(r=>r.ean&&S.prodotti.some(p=>p.cod===r.ean));if(dup){toast('Codice a barre già presente: '+dup.nome);return}
+      S.art=S.art||{};const base=Date.now();let n=0;
+      on.forEach((r,i)=>{const v=r.prezzo/(1+r.iva/100);S.art[base+i]={cod:r.ean||'',nomeU:r.nome.toUpperCase(),iva:r.iva,cat:r.cat||'Altro',pn:Math.round(v*10000)/10000,prezzo:Math.round(r.prezzo*100)/100};n++});
+      rifaiProdotti();S.fn=null;S.modal=null;render();toast(n+' prodott'+(n===1?'o aggiunto':'i aggiunti')+': li vedono cassa, gestionale e tablet')}}
   if(m==='listinoImp'){
     if(!S.liImp){
       const piu=()=>{S.liPiu=$('#liPiu').checked;return S.liPiu};
@@ -1564,7 +1596,7 @@ function bindOrdini(){
 /* ---------- DOCUMENTI ---------- */
 function vListino(){
   return `<h2>Listino prezzi</h2><p class="sub">I prezzi dei prodotti per la cassa e per l'app di Gino. Scrivi il prezzo <b>+ IVA</b>: si salva subito e il prezzo IVA compresa si calcola da solo.</p>
-  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="primary" id="liNuovo">+ Nuovo prodotto</button><button class="ghost" id="liImp">Carica un listino</button><button class="ghost" id="liKey">${LS.get('dc.gemini')?'✓ Chiave Gemini inserita':'🔑 Inserisci chiave Gemini'}</button></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="primary" id="liNuovo">+ Nuovo prodotto</button><button class="ghost" id="liFoto">📷 Aggiungi da foto</button><input type="file" id="liFotoIn" accept="image/*" style="display:none"><button class="ghost" id="liImp">Carica un listino</button><button class="ghost" id="liKey">${LS.get('dc.gemini')?'✓ Chiave Gemini inserita':'🔑 Inserisci chiave Gemini'}</button></div>
   <input id="liQ" placeholder="Cerca per nome o codice a barre" autocomplete="off" value="${esc(S.liQ||'')}">
   <div class="muted" id="liConta" style="font-size:12.5px;margin:8px 2px"></div>
   <div class="card" id="liLista" style="padding:0 12px"></div>
@@ -1587,6 +1619,12 @@ function bindListino(){
   $('#liAltri').onclick=()=>{S.liN+=100;lista()};
   $('#liNuovo').onclick=()=>{S.artEdit=null;S.modal='art';render()};
   $('#liImp').onclick=()=>{S.liImp=null;S.modal='listinoImp';render()};
+  $('#liFoto').onclick=()=>$('#liFotoIn').click();
+  $('#liFotoIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+    if(!LS.get('dc.gemini')){S.modal='chiave';render();toast('Per leggere la foto serve la chiave Gemini su questo dispositivo');return}
+    toast('Sto leggendo la foto…');
+    try{const r=await leggiFotoProdotti(f);if(!r.length){toast('Non ho trovato prodotti nella foto: riprova più vicino e nitida');return}S.fn=r;S.modal='fotoNuovi';render()}
+    catch(err){if(err&&err.code==='no_key'){S.modal='chiave';render();return}toast('Lettura non riuscita, riprova con una foto più nitida')}};
   $('#liKey').onclick=()=>{S.modal='chiave';render()};
   lista();
 }
@@ -1739,7 +1777,7 @@ function stampaDDT(d){
 function vModal(){
   if(S.modal==='paga')return vPaga();
   if(S.modal==='chiusura')return vChiusura();
-  if(['etichette','importa','chiave','art','promo','listinoImp'].includes(S.modal))return vModalNuovi();
+  if(['etichette','importa','chiave','art','promo','listinoImp','fotoNuovi'].includes(S.modal))return vModalNuovi();
   const m=S.modal;
   if(m==='scegliCredito'){const tot=totCarr();
     return `<h2>Metti a credito</h2><p class="sub">${euro(tot)} sul conto di:</p><div>${S.crediti.map(c=>`<button class="debt" data-pc="${c.id}"><span class="avatar">${iniziali(c.nome)}</span><span style="flex:1"><b>${c.nome}</b><div class="muted">deve già ${euro(saldo(c))}</div></span><span class="muted">›</span></button>`).join('')}</div><button class="ghost" data-close style="width:100%;margin-top:12px">Annulla</button>`}
@@ -1785,7 +1823,7 @@ function bindModal(){
     $('#pagaCont').onclick=()=>fine('c');$('#pagaCarta').onclick=()=>fine('k');
     return;
   }
-  if(['etichette','importa','chiave','art','promo','listinoImp'].includes(S.modal)){bindModalNuovi();return}
+  if(['etichette','importa','chiave','art','promo','listinoImp','fotoNuovi'].includes(S.modal)){bindModalNuovi();return}
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{S.modal=null;render()});
   $('#mback').onclick=e=>{if(e.target.id==='mback'){S.modal=null;render()}};
   const m=S.modal;
