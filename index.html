@@ -1216,7 +1216,7 @@ function bindMagazzino(){
   const leggiFoto=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
     toast('Claude sta leggendo la fattura…');
     try{const righe=await leggiFattura(f);S.aiRighe=righe.filter(r=>r.q>0);const persi=S.aiRighe.filter(r=>!r.id).length;render();toast(persi?persi+' righe non trovate nel catalogo: controllale':'Fattura letta: controlla e conferma')}
-    catch(err){if(err&&err.code==='no_key'){S.modal='chiave';render();toast('Inserisci la chiave Gemini per leggere le fatture');return}toast('Lettura non riuscita, riprova con una foto più nitida')}};
+    catch(err){if(err&&err.code==='no_key'){S.modal='chiave';render();toast('Inserisci la chiave Gemini per leggere le fatture');return}toast(msgFoto(err))}};
   $('#foto').onchange=leggiFoto;$('#esempio').onclick=leggi;
   $('#etich').onclick=()=>{S.modal='etichette';render()};
   if(S.aiRighe){$('#aiNo').onclick=()=>{S.aiRighe=null;render()};
@@ -1236,12 +1236,10 @@ $('#fotoProd').onchange=async e=>{const f=e.target.files[0];const p=fotoTarget&&
 
 /* ---------- IA FATTURE, ETICHETTE, IMPORT CATALOGO ---------- */
 async function leggiListinoAI(file){
-  const key=LS.get('dc.gemini');if(!key)throw {code:'no_key'};
   const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(file)});
   const prompt='Questo è un listino prezzi di un ingrosso alimentare e bevande italiano. Estrai OGNI prodotto con il suo prezzo, anche se il listino è su più colonne o un nome va a capo. Se più prodotti condividono una riga di prezzo (es. COCA COLA L1,5 e COCA COLA ZERO L1,5 a 1,80) crea una riga per ciascuno. Rispondi solo con JSON: {"righe":[{"nome":"nome prodotto completo con formato (es. COCA COLA CL33x24)","prezzo":numero in euro,"iva":aliquota IVA se indicata (4,5,10,22) altrimenti null,"piuIva":true se il prezzo è indicato +IVA o senza IVA}]}. Ignora titoli di sezione, condizioni di sconto e totali.';
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:file.type||'application/pdf',data:b64}}]}],generationConfig:{responseMimeType:'application/json'}})});
-  if(!r.ok)throw {code:'http_'+r.status};
-  const j=await r.json(),d=JSON.parse(j.candidates[0].content.parts[0].text);
+  const j=await chiediGemini([{text:prompt},{inline_data:{mime_type:file.type||'application/pdf',data:b64}}],120000);
+  let d=testoGemini(j);if(Array.isArray(d))d={righe:d};
   return (d.righe||[]).map(x=>({nome:String(x.nome||'').slice(0,90),prezzo:+x.prezzo||0,iva:x.iva==null?null:+x.iva,piuIva:x.piuIva!==false})).filter(x=>x.nome&&x.prezzo>0);
 }
 /* foto di una fattura, DDT, etichetta o confezione: propone i prodotti NON ancora in catalogo */
@@ -1254,26 +1252,58 @@ async function riduciFoto(file,max){max=max||1400;
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
     const bl=await conTempo(new Promise(res=>c.toBlob(res,'image/jpeg',0.8)),8000);return bl||file}
   catch(e){return file}}
-async function chiediGemini(parts){
+/* Elenco dei modelli Gemini realmente disponibili per la chiave (Google ritira i vecchi): scelto in automatico e ricordato 6 ore */
+async function modelliGemini(key,forza){
+  const sicuri=['gemini-flash-latest','gemini-2.5-flash'];
+  let c=null;try{c=JSON.parse(localStorage.getItem('dc.gmod')||'null')}catch(e){}
+  if(!forza&&c&&c.k===key.slice(-8)&&Date.now()-c.t<6*3600*1000&&c.m&&c.m.length)return c.m;
+  let trovati=[];
+  try{
+    const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key),{signal:ac.signal});clearTimeout(tm);
+    if(r.ok){const j=await r.json();
+      const ver=n=>+((n.match(/^gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);
+      trovati=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes('generateContent')).map(x=>String(x.name||'').replace(/^models\//,''))
+        .filter(n=>/^gemini-\d+(\.\d+)?-flash/.test(n)&&!/image|tts|live|audio|embed|robotics|computer|thinking|exp|8b|native|-\d{3}$|-\d{2}-\d{2,4}$/.test(n))
+        .sort((a,b)=>(/preview/.test(a)-/preview/.test(b))||(/lite/.test(a)-/lite/.test(b))||(ver(b)-ver(a)));
+    }
+  }catch(e){}
+  const m=trovati.slice(0,4).concat(sicuri).filter((x,i,a)=>a.indexOf(x)===i);
+  if(trovati.length)try{localStorage.setItem('dc.gmod',JSON.stringify({k:key.slice(-8),t:Date.now(),m}))}catch(e){}
+  return m}
+function testoGemini(j){
+  const parts=(((j.candidates||[])[0]||{}).content||{}).parts||[];
+  let txt=parts.filter(p=>!p.thought).map(p=>p.text||'').join('').trim();if(!txt)throw {code:'vuoto'};
+  txt=txt.replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'').trim();
+  try{return JSON.parse(txt)}catch(e){throw {code:'parse'}}}
+async function chiediGemini(parts,ms){
+  ms=ms||35000;
   const key=LS.get('dc.gemini');if(!key)throw {code:'no_key'};
-  let ultimo=null;
-  for(const m of ['gemini-2.5-flash','gemini-flash-latest','gemini-2.0-flash']){
+  let ultimo=null,lista=await modelliGemini(key),rinfrescato=false;
+  for(let i=0;i<lista.length;i++){const m=lista[i];let senzaTh=false;
     for(let t=0;t<3;t++){let r;
-      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),35000);
-      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:Object.assign({responseMimeType:'application/json',temperature:0},/2\.5|latest/.test(m)?{thinkingConfig:{thinkingBudget:0}}:{})})});}
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);
+      const cfg=Object.assign({responseMimeType:'application/json',temperature:0},(!senzaTh&&/gemini-2\.5/.test(m))?{thinkingConfig:{thinkingBudget:0}}:{});
+      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:cfg})});}
       catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete'};if(ultimo.code==='timeout')break;await new Promise(z=>setTimeout(z,1200));continue}
       if(r.ok){try{const jj=await r.json();clearTimeout(tm);return jj}catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete'};if(ultimo.code==='timeout')break;await new Promise(z=>setTimeout(z,1200));continue}}
       clearTimeout(tm);
       let msg='';try{msg=((await r.json()).error||{}).message||''}catch(e){}
-      ultimo={code:'http_'+r.status,msg};
+      ultimo={code:'http_'+r.status,msg,modello:m};
+      if(r.status===400&&/thinking/i.test(msg)&&!senzaTh){senzaTh=true;t--;continue}
       if(r.status===503||(r.status===429&&t<1)){await new Promise(z=>setTimeout(z,1500*(t+1)));continue}
       break}
-    if(!ultimo||(ultimo.code!=='http_404'&&ultimo.code!=='timeout'))break}
+    /* con questo modello non va (ritirato, non supportato, sovraccarico, limite): provo il successivo */
+    const prossimo=ultimo&&(['http_404','http_429','http_503','timeout'].includes(ultimo.code)||(ultimo.code==='http_400'&&/not supported|unsupported|not found|no longer|deprecated|unavailable|not available/i.test(ultimo.msg||'')));
+    if(!prossimo)break;
+    if(i===lista.length-1&&!rinfrescato){rinfrescato=true;const nuovi=(await modelliGemini(key,true)).filter(n=>!lista.includes(n));if(nuovi.length)lista=lista.concat(nuovi)}}
+  try{localStorage.removeItem('dc.gmod')}catch(e){}
   throw ultimo||{code:'rete'}}
 function msgFoto(e){const c=(e&&e.code)||'',m=(e&&e.msg)||'';
   if(c==='http_429')return 'Gemini: limite gratuito raggiunto, riprova tra qualche minuto';
   if(c==='http_403')return 'Chiave Gemini non valida o non abilitata: creane una nuova';
   if(c==='http_400')return /api key/i.test(m)?'Chiave Gemini non valida: incollala di nuovo':'Gemini non accetta la foto'+(m?': '+m.slice(0,70):'');
+  if(c==='http_404')return 'Gemini: nessun modello disponibile per questa chiave'+(m?' ('+m.slice(0,70)+')':'')+'. Crea una chiave nuova su aistudio.google.com';
   if(c==='http_503')return 'Gemini è sovraccarico, riprova tra poco';
   if(c==='rete')return 'Nessuna connessione a internet';
   if(c==='timeout')return 'Gemini non ha risposto in tempo: riprova con una foto più piccola o tra poco';
@@ -1286,10 +1316,7 @@ async function leggiFotoProdotti(file,pas){pas=pas||function(){};
   pas('2/3 Invio a Gemini… ('+Math.round(b64.length/1024)+' KB)');
   const j=await chiediGemini([{text:prompt},{inline_data:{mime_type:f.type||'image/jpeg',data:b64}}]);
   pas('3/3 Leggo i prodotti…');
-  const parts=(((j.candidates||[])[0]||{}).content||{}).parts;
-  let txt=parts&&parts[0]&&parts[0].text||'';if(!txt)throw {code:'vuoto'};
-  txt=txt.replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'').trim();
-  let d;try{d=JSON.parse(txt)}catch(e){throw {code:'parse'}}
+  let d=testoGemini(j);
   if(Array.isArray(d))d={righe:d};
   const norm=c=>String(c||'').replace(/\D/g,'').replace(/^0+/,'');
   return (d.righe||[]).map(x=>{const ean=String(x.ean||'').replace(/\D/g,''),nome=String(x.nome||'').trim().slice(0,90);
@@ -1298,12 +1325,11 @@ async function leggiFotoProdotti(file,pas){pas=pas||function(){};
     return {ean:/^\d{8,14}$/.test(ean)?ean:'',nome,iva:[4,5,10,22].includes(+x.iva)?+x.iva:22,prezzo:+x.prezzo>0?+x.prezzo:0,cat:'Altro',esiste:esatto?esatto.nome:'',simile:simile?simile.nome:'',on:!esatto&&!!nome}}).filter(x=>x.nome);
 }
 async function leggiFatturaGemini(file){
-  const key=LS.get('dc.gemini');if(!key)throw {code:'no_key'};
-  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(file)});
+  const f=await riduciFoto(file);
+  const b64=await conTempo(new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)}),15000);
   const prompt='Questa è la foto di una fattura o DDT di un fornitore di un negozio alimentare italiano. Estrai ogni riga di merce. Rispondi solo con JSON: {"righe":[{"ean":"codice a barre se stampato, altrimenti stringa vuota","descrizione":"descrizione articolo","quantita":numero di pezzi,"costo":costo unitario in euro senza IVA}]}. Non inventare righe; ignora trasporto, sconti e totali.';
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:file.type||'image/jpeg',data:b64}}]}],generationConfig:{responseMimeType:'application/json'}})});
-  if(!r.ok)throw {code:'http_'+r.status};
-  const j=await r.json(),dati=JSON.parse(j.candidates[0].content.parts[0].text);
+  const j=await chiediGemini([{text:prompt},{inline_data:{mime_type:f.type||'image/jpeg',data:b64}}]);
+  let dati=testoGemini(j);if(Array.isArray(dati))dati={righe:dati};
   return (dati.righe||[]).map(x=>{const p=abbina(String(x.ean||'').replace(/\D/g,''),String(x.descrizione||''));return {id:p?p.id:null,desc:String(x.descrizione||'').slice(0,80),q:Math.round(+x.quantita||0),costo:+x.costo||0}});
 }
 async function leggiFattura(file){
