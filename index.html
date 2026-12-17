@@ -151,8 +151,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .doc-line input,.doc-line select{padding:8px;font-size:13px}
 /* nav */
 header.top .gsync{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;margin-top:2px}header.top .gsync i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(8,1fr);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:5}
-nav.bottom button{border:0;border-radius:0;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--muted);font-weight:700;position:relative}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(9,1fr);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:5}
+nav.bottom button{border:0;border-radius:0;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;color:var(--muted);font-weight:700;position:relative}
 nav.bottom svg{width:22px;height:22px}
 nav.bottom button.on{color:var(--brand)}
 nav.bottom button.on svg{stroke:var(--accent)}
@@ -287,6 +287,7 @@ html,body{background:#F7F6F2}
   <button data-v="cassa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4M7 8h4"/></svg>Cassa</button>
   <button data-v="magazzino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/></svg>Magazzino</button>
   <button data-v="crediti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Crediti<span class="badge" id="bCred" title="Crediti aperti da oltre 30 giorni"></span></button>
+  <button data-v="ingrosso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>Ingrosso</button>
   <button data-v="clienti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M17 4.5a3.5 3.5 0 010 7M19 14.8c1.4.9 2.2 2.6 2.5 5.2"/></svg>Offerte</button>
   <button data-v="listino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/></svg>Prezzi</button>
   <button data-v="sconti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>Sconti</button>
@@ -782,33 +783,29 @@ function quando(ts){const d=new Date(ts),ora=d.toLocaleTimeString('it-IT',{hour:
 function etichettaGiorno(n){return n===0?'oggi':n===1?'ieri':fraGiorni(n).toLocaleDateString('it-IT',{day:'numeric',month:'short'})}
 const saldoDi=c=>c.mov.reduce((s,m)=>s+m.v,0);
 
+/* Stato di partenza: vuoto, nessun dato di prova */
 function nuovoStato(){
-  const mv=(g,t,v)=>({d:dataBreve(fraGiorni(g)),t,v});
-  return {
-    versione:3,giorno:isoGiorno(new Date()),incassoOggi:412.60,scontrini:27,mag:{},
-    crediti:[
-      {id:1,nome:'Bar dello Sport',tel:'3331112223',dal:isoGiorno(fraGiorni(37)),mov:[mv(37,'Merce a credito',142.00),mv(20,'Merce a credito',96.40),mv(13,'Acconto contanti',-52.00)],prom:{on:true,freq:'Ogni settimana',giorno:0,ora:'09:00',wa:true}},
-      {id:2,nome:'Market Da Pino',tel:'3285554411',dal:isoGiorno(fraGiorni(15)),mov:[mv(15,'Merce a credito',310.50),mv(5,'Bonifico',-150.00)],prom:{on:true,freq:'Ogni 2 settimane',giorno:4,ora:'10:00',wa:false}},
-      {id:3,nome:'Maria Talarico',tel:'3471122334',dal:isoGiorno(fraGiorni(5)),mov:[mv(5,'Spesa a credito',38.60)],prom:{on:false,freq:'Ogni mese',giorno:0,ora:'09:00',wa:false}},
-      {id:4,nome:'Gelateria Ionio',tel:'3406677889',dal:isoGiorno(fraGiorni(66)),mov:[mv(66,'Merce a credito',520.00),mv(34,'Assegno',-300.00)],prom:{on:true,freq:'Ogni settimana',giorno:2,ora:'08:30',wa:true}}
-    ],
-    clienti:[
-      {nome:'Bar Centrale',tel:'3391234567',tipo:'Bar',ultimo:'oggi',ok:true},
-      {nome:'Pasticceria Rosa',tel:'3287654321',tipo:'Pasticceria',ultimo:'ieri',ok:true},
-      {nome:'Maria Talarico',tel:'3471122334',tipo:'Privato',ultimo:etichettaGiorno(2),ok:true},
-      {nome:'Caffetteria Il Corso',tel:'3405566778',tipo:'Bar',ultimo:etichettaGiorno(4),ok:true},
-      {nome:'Giuseppe Ferraro',tel:'3209988776',tipo:'Privato',ultimo:etichettaGiorno(7),ok:false}
-    ]
-  };
+  return {versione:3,giorno:isoGiorno(new Date()),reale:true,incassoOggi:0,scontrini:0,contanti:0,carte:0,mag:{},crediti:[],clienti:[],documenti:[],
+    anag:anagGM(),anagGM:true,storia:{},dal:isoGiorno(new Date()),art:{},promo:[],ingrosso:[],acq:[]};
 }
-function ordiniDemo(){
-  const t=(g,h,m)=>{const d=fraGiorni(g);d.setHours(h,m,0,0);return d.getTime()};
-  return {
-    o142:{n:'ORD-0142',rapp:'Gino',cliente:'Bar Centrale',ts:t(0,8,41),stato:'Nuovo',righe:[{id:trova(/^LAVAZZA|^KIMBO|^BORBONE/),q:6},{id:trova(/^COCA COLA/),q:12},{id:trova(/^ACQUA /),q:24}],note:'Consegna entro venerdì',pag:'RiBa 30 gg',consegna:''},
-    o141:{n:'ORD-0141',rapp:'Gino',cliente:'Pasticceria Rosa',ts:t(0,8,5),stato:'Nuovo',righe:[{id:trova(/^NUTELLA/),q:2},{id:trova(/MULINO BIANCO|^BISC\./),q:4},{id:trova(/^LATTE /),q:5}],note:'',pag:'Bonifico',consegna:''},
-    o139:{n:'ORD-0139',rapp:'Gino',cliente:'Caffetteria Il Corso',ts:t(1,17,20),stato:'Evaso',righe:[{id:trova(/^BORBONE|^LAVAZZA/),q:3},{id:trova(/^BICCHIER/),q:5}],note:'',pag:'Contanti',consegna:''}
-  };
+/* Pulizia dei vecchi dati di prova rimasti nei dati salvati (crediti, clienti, ordini e incasso di esempio) */
+const DEMO_CRED=['Bar dello Sport','Market Da Pino','Maria Talarico','Gelateria Ionio'];
+const DEMO_CLI=['Bar Centrale','Pasticceria Rosa','Maria Talarico','Caffetteria Il Corso','Giuseppe Ferraro'];
+const DEMO_TEL=['3331112223','3285554411','3471122334','3406677889','3391234567','3287654321','3405566778','3209988776'];
+const ORD_DEMO={o142:'ORD-0142',o141:'ORD-0141',o139:'ORD-0139'};
+const ordineDemo=(id,o)=>!!(ORD_DEMO[id]&&o&&o.n===ORD_DEMO[id]&&o.rapp==='Gino');
+function puliziaStato(st){
+  if(!st)return st;
+  const eraDemo=!st.reale;
+  st.reale=true;if(!st.dal)st.dal=isoGiorno(new Date());
+  st.crediti=(st.crediti||[]).filter(c=>!(c.id>=1&&c.id<=4&&DEMO_CRED.includes(c.nome)&&DEMO_TEL.includes(c.tel)));
+  st.clienti=(st.clienti||[]).filter(c=>!(DEMO_CLI.includes(c.nome)&&DEMO_TEL.includes(c.tel)));
+  if(eraDemo&&st.giorno===isoGiorno(new Date())&&st.incassoOggi>=412.6&&st.scontrini>=27){st.incassoOggi=Math.round((st.incassoOggi-412.6)*100)/100;st.scontrini-=27}
+  if(!Array.isArray(st.ingrosso))st.ingrosso=[];if(!Array.isArray(st.acq))st.acq=[];
+  return st;
 }
+const tipoCred=c=>c&&c.tipo==='ingrosso'?'ingrosso':'dettaglio';
+const r2=n=>Math.round((+n||0)*100)/100;
 
 /* ---------- CATALOGO (listino GM 2000) ---------- */
 let CAT=[],CATID=new Map(),CATCOD=new Map();
@@ -930,8 +927,8 @@ const Store={
   mode:'local',db:null,stato:null,ordini:{},onStato:null,onOrdini:null,ultimo:'',inScrittura:false,prossima:null,avvisato:false,
   start(){
     const vec=LS.get('dc.stato');const nuovo=!vec||vec.versione!==3;
-    this.stato=nuovo?nuovoStato():vec;
-    this.ordini=nuovo?ordiniDemo():(LS.get('dc.ordini')||ordiniDemo());
+    this.stato=nuovo?nuovoStato():puliziaStato(vec);
+    this.ordini=nuovo?{}:(LS.get('dc.ordini')||{});Object.keys(this.ordini).forEach(id=>{if(ordineDemo(id,this.ordini[id]))delete this.ordini[id]});
     LS.set('dc.stato',this.stato);LS.set('dc.ordini',this.ordini);
     this.ultimo=JSON.stringify(this.stato);
     addEventListener('storage',e=>{
@@ -958,14 +955,14 @@ const Store={
         return;
       }
       const primo=this.mode!=='live';this.mode='live';if(primo)aggiornaSync();
-      if((snap.data()||{}).versione!==3){if(!seminato){seminato=true;this.ripristina()}return}
+      if((snap.data()||{}).versione!==3){if(!seminato){seminato=true;this.stato=nuovoStato();this.ultimo=JSON.stringify(this.stato);this.scrivi(this.ultimo)}return}
       const js=JSON.stringify(snap.data());
       if(js===this.ultimo&&!primo)return;
       this.ultimo=js;this.stato=JSON.parse(js);this.onStato&&this.onStato(clone(this.stato));
     },e=>{clearTimeout(timer);this.mode='local';aggiornaSync()});
     db.collection('ordini').onSnapshot(snap=>{
       if(this.mode!=='live'&&snap.empty)return;
-      const o={};snap.docs.forEach(d=>{o[d.id]=d.data()});
+      const o={};snap.docs.forEach(d=>{if(ordineDemo(d.id,d.data())){try{this.db.doc('ordini/'+d.id).delete()}catch(e){}}else o[d.id]=d.data()});
       this.ordini=clone(o);this.onOrdini&&this.onOrdini(clone(o));
     },e=>{});
   },
@@ -986,21 +983,6 @@ const Store={
     if(this.mode==='live'){try{await this.db.doc('ordini/'+id).set(o)}catch(e){this.errore(e)}}
     else if(this.mode==='cloud'){LS.set('dc.ordini',this.ordini);this.onOrdini&&this.onOrdini(clone(this.ordini));Cloud.scrivi('ordini/'+id,o)}
     else{LS.set('dc.ordini',this.ordini);this.onOrdini&&this.onOrdini(clone(this.ordini))}
-  },
-  async ripristina(reale){
-    const st=nuovoStato(),ord=reale?{}:ordiniDemo(),vecchi=Object.keys(this.ordini);
-    if(reale){const pr=this.stato||{},foto={};Object.keys(pr.mag||{}).forEach(k=>{if(pr.mag[k]&&pr.mag[k].fotoId)foto[k]={fotoId:pr.mag[k].fotoId}});
-      Object.assign(st,{reale:true,incassoOggi:0,scontrini:0,contanti:0,carte:0,crediti:[],clienti:[],documenti:[],anag:anagGM().map(c=>{const o=(pr.anag||[]).find(x=>x.cod===c.cod);return o?{...c,...o,id:c.id}:c}),anagGM:true,storia:{},dal:isoGiorno(new Date()),art:pr.art||{},azienda:pr.azienda||null,mag:foto,xmlSeq:pr.xmlSeq||0,promo:pr.promo||[]})}
-    this.ultimo=JSON.stringify(st);this.stato=clone(st);this.ordini=clone(ord);
-    if(this.mode==='live'){
-      try{for(const id of vecchi)if(!ord[id])await this.db.doc('ordini/'+id).delete();
-        await this.db.doc('negozio/stato').set(st);
-        for(const id of Object.keys(ord))await this.db.doc('ordini/'+id).set(ord[id]);}catch(e){this.errore(e)}
-    }else if(this.mode==='cloud'){LS.set('dc.stato',st);LS.set('dc.ordini',ord);
-      for(const id of vecchi)if(!ord[id])await Cloud.cancella('ordini/'+id);
-      await Cloud.scrivi('stato',st);for(const id of Object.keys(ord))await Cloud.scrivi('ordini/'+id,ord[id]);
-    }else{LS.set('dc.stato',st);LS.set('dc.ordini',ord)}
-    this.onStato&&this.onStato(clone(st));this.onOrdini&&this.onOrdini(clone(ord));
   },
   errore(e){
     if(this.avvisato)return;this.avvisato=true;
@@ -1035,7 +1017,7 @@ const Cloud={
     const s=this.store;let cs=false,co=false;
     for(const r of righe){this.v=Math.max(this.v,r.v);
       if(r.k==='stato'&&r.data){const js=JSON.stringify(r.data);if(js!==s.ultimo&&!this.coda.stato){s.ultimo=js;s.stato=r.data;LS.set('dc.stato',r.data);cs=true}}
-      else if(r.k.startsWith('ordini/')){const id=r.k.slice(7);if(this.coda[r.k])continue;if(r.data)s.ordini[id]=r.data;else delete s.ordini[id];co=true}}
+      else if(r.k.startsWith('ordini/')){const id=r.k.slice(7);if(this.coda[r.k])continue;if(r.data&&ordineDemo(id,r.data)){this.cancella(r.k);delete s.ordini[id];co=true;continue}if(r.data)s.ordini[id]=r.data;else delete s.ordini[id];co=true}}
     if(co)LS.set('dc.ordini',s.ordini);
     if(cs&&s.onStato)s.onStato(clone(s.stato));
     if(co&&s.onOrdini)s.onOrdini(clone(s.ordini));
@@ -1072,6 +1054,7 @@ const OGGI=new Date();
 const GIORNI=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
 const S={view:'cassa',cat:'Tutti',carrello:[],pzBuf:'',pzMolt:0,aiRighe:null,waLinks:null,modal:null,credSel:null,ordini:[],visti:null};
 function applicaStato(st){
+  st=puliziaStato(st);S.ingrosso=st.ingrosso;S.acq=st.acq;
   S.reale=!!st.reale;S.magOn=!!st.magOn;S.cassaC=st.cassa;S.documenti=st.documenti||[];S.xmlSeq=st.xmlSeq||0;S.azienda=st.azienda||null;S.anagDel=st.anagDel||[];S.anag=uniscAnag(st.anag,S.anagDel);S.anagGM=true;if(S.anag.length!==(st.anag||[]).length)setTimeout(()=>Store.salvaStato(statoDaSalvare()),0);S.docSeq=st.docSeq&&st.docSeq.a===new Date().getFullYear()?st.docSeq:{a:new Date().getFullYear(),f:1,n:1,d:1};S.docTab=S.docTab||'Fatture';S.art=st.art||{};S.prodotti=conMagazzino(st.mag||{},S.reale,S.art);S.crediti=st.crediti;S.clienti=st.clienti;S.incassoOggi=st.incassoOggi;S.scontrini=st.scontrini;S.contanti=st.contanti||0;S.carte=st.carte||0;S.giorno=st.giorno;S.versione=st.versione||1;S.oggi=st.oggi&&st.oggi.g===st.giorno?st.oggi:{g:st.giorno,ore:{},vend:{},rep:{},cred:0};
   S.storia=st.storia||{};S.dal=st.dal||null;S.promo=st.promo||[];if(S.reale&&S.giorno&&S.giorno!==isoGiorno(new Date())&&(S.incassoOggi||S.scontrini)&&!S.storia[S.giorno])S.storia[S.giorno]={i:Math.round((S.incassoOggi||0)*100)/100,s:S.scontrini||0};
   if(S.giorno!==isoGiorno(new Date())){S.giorno=isoGiorno(new Date());S.incassoOggi=0;S.scontrini=0;S.contanti=0;S.carte=0;S.oggi={g:S.giorno,ore:{},vend:{},rep:{},cred:0}}
@@ -1081,7 +1064,7 @@ function applicaOrdini(o){
   S.ordini=Object.keys(o).map(id=>({...o[id],id,righe:(o[id].righe||[]).map(r=>[r.id,r.q,r.p,r.sc||0])})).sort((a,b)=>b.ts-a.ts);
 }
 const statoDaSalvare=()=>({versione:3,giorno:S.giorno,incassoOggi:Math.round(S.incassoOggi*100)/100,scontrini:S.scontrini,contanti:Math.round((S.contanti||0)*100)/100,carte:Math.round((S.carte||0)*100)/100,
-  reale:!!S.reale,magOn:!!S.magOn,oggi:S.oggi,cassa:S.cassaC,mag:magDa(S.prodotti,S.reale),crediti:S.crediti,clienti:S.clienti,documenti:S.documenti,docSeq:S.docSeq,xmlSeq:S.xmlSeq||0,azienda:S.azienda,anag:S.anag,anagGM:!!S.anagGM,anagDel:S.anagDel||[],art:S.art||{},storia:S.storia||{},dal:S.dal||null,promo:S.promo||[]});
+  reale:!!S.reale,magOn:!!S.magOn,oggi:S.oggi,cassa:S.cassaC,mag:magDa(S.prodotti,S.reale),crediti:S.crediti,clienti:S.clienti,documenti:S.documenti,docSeq:S.docSeq,xmlSeq:S.xmlSeq||0,azienda:S.azienda,anag:S.anag,anagGM:!!S.anagGM,anagDel:S.anagDel||[],ingrosso:S.ingrosso||[],acq:S.acq||[],art:S.art||{},storia:S.storia||{},dal:S.dal||null,promo:S.promo||[]});
 applicaStato(clone(Store.stato));applicaOrdini(clone(Store.ordini));S.visti=new Set(S.ordini.map(o=>o.id));
 let PID=new Map(),PARR=null;const P=id=>{if(PARR!==S.prodotti||PID.size!==S.prodotti.length){PARR=S.prodotti;PID=new Map(S.prodotti.map(p=>[p.id,p]))}return PID.get(id)};
 const saldo=c=>c.mov.reduce((s,m)=>s+m.v,0);
@@ -1101,15 +1084,78 @@ function prossima(pr){
 }
 function descr(pr){return pr.freq==='Ogni mese'?`ogni mese, il primo ${GIORNI[pr.giorno].toLowerCase()}`:`${pr.freq.toLowerCase()}, ${['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'][pr.giorno]}`}
 
+/* ---------- INCASSI INGROSSO e CREDITI ingrosso/dettaglio ---------- */
+const totCred=t=>S.crediti.filter(c=>tipoCred(c)===t).reduce((s,c)=>s+Math.max(0,saldo(c)),0);
+function ingSomma(da,a){return r2((S.ingrosso||[]).filter(x=>x.g>=da&&x.g<=a).reduce((s,x)=>s+x.imp,0))}
+const giornoMenoN=n=>{const d=new Date();d.setDate(d.getDate()-n);return isoGiorno(d)};
+function registraIncassoIng({cli,imp,met,nota,g,cred}){
+  const id='i'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
+  S.ingrosso=S.ingrosso||[];
+  const x={id,ts:Date.now(),g:g||isoGiorno(new Date()),cli:cli||'',imp:r2(imp),met:met||'Altro',nota:nota||''};
+  if(cred){const c=S.crediti.find(c=>c.id===cred);if(c){c.mov.push({d:dataBreve(new Date(x.g+'T12:00:00')),t:'Pagamento ricevuto ('+x.met+')',v:-x.imp,mid:id});x.cred=cred;x.cli=c.nome}}
+  S.ingrosso.unshift(x);return x;
+}
+function eliminaIncassoIng(id){
+  const x=(S.ingrosso||[]).find(x=>x.id===id);if(!x)return;
+  if(x.cred){const c=S.crediti.find(c=>c.id===x.cred);if(c)c.mov=c.mov.filter(m=>m.mid!==id)}
+  S.ingrosso=S.ingrosso.filter(y=>y.id!==id);
+}
+const METODI=['Contanti','Bonifico','Assegno','Altro'];
+function vIngrosso(){
+  const f=S.ing||(S.ing={cli:'',altro:'',imp:'',met:'Bonifico',g:isoGiorno(new Date()),nota:''});
+  const oggi=isoGiorno(new Date()),lista=(S.ingrosso||[]).slice().sort((a,b)=>b.g===a.g?b.ts-a.ts:(b.g<a.g?-1:1));
+  const crIng=S.crediti.filter(c=>tipoCred(c)==='ingrosso'&&saldo(c)>0.005).sort((a,b)=>a.nome.localeCompare(b.nome));
+  const gruppi=[];lista.slice(0,80).forEach(x=>{let g=gruppi[gruppi.length-1];if(!g||g.g!==x.g){g={g:x.g,t:0,l:[]};gruppi.push(g)}g.t+=x.imp;g.l.push(x)});
+  const e=v=>String(v==null?'':v).replace(/"/g,'&quot;');
+  const sel=f.cli;
+  return `<h2>Incassi ingrosso</h2><p class="sub">Scrivi i pagamenti che ricevi dai clienti ingrosso: vanno nei KPI dell'Andamento (oggi, 7 giorni, 30 giorni, 12 mesi).</p>
+  <div class="tiles"><div class="tile"><span>Oggi</span><b class="num">${euro(ingSomma(oggi,oggi))}</b></div><div class="tile"><span>Ultimi 7 giorni</span><b class="num">${euro(ingSomma(giornoMenoN(6),oggi))}</b></div>
+  <div class="tile"><span>Ultimi 30 giorni</span><b class="num">${euro(ingSomma(giornoMenoN(29),oggi))}</b></div><div class="tile"><span>Ultimi 12 mesi</span><b class="num">${euro(ingSomma(giornoMenoN(364),oggi))}</b></div></div>
+  <div class="label">Registra un incasso</div>
+  <div class="card stack">
+    <select id="ingCli"><option value="">Scegli il cliente…</option>
+      ${crIng.length?`<optgroup label="Clienti con credito ingrosso">${crIng.map(c=>`<option value="c${c.id}" ${sel==='c'+c.id?'selected':''}>${esc(c.nome)} · deve ${euro(saldo(c))}</option>`).join('')}</optgroup>`:''}
+      ${S.anag.length?`<optgroup label="Rubrica clienti">${S.anag.map(c=>`<option value="a${c.id}" ${sel==='a'+c.id?'selected':''}>${esc(c.rs)}</option>`).join('')}</optgroup>`:''}
+      <option value="x" ${sel==='x'?'selected':''}>Altro cliente (scrivi il nome)</option></select>
+    ${sel==='x'?`<input id="ingAltro" placeholder="Nome del cliente" value="${e(f.altro)}">`:''}
+    ${sel&&sel[0]==='c'?'<p class="note" style="margin:0">L\'importo viene tolto anche dal credito di questo cliente.</p>':''}
+    <input id="ingImp" class="num" inputmode="decimal" placeholder="Importo ricevuto €" value="${e(f.imp)}" style="font-size:20px">
+    <div class="chips">${METODI.map(m=>`<button data-met="${m}" class="${f.met===m?'on':''}">${m}</button>`).join('')}</div>
+    <div class="row" style="gap:8px"><span class="muted">Data</span><input type="date" id="ingData" value="${f.g}" max="${oggi}" style="width:170px"></div>
+    <input id="ingNota" placeholder="Nota (es. fattura n. 12, acconto)" value="${e(f.nota)}">
+    <button class="go" id="ingOk">Registra incasso</button>
+  </div>
+  <div class="label">Incassi registrati</div>
+  ${gruppi.length?gruppi.map(g=>`<div class="card" style="margin-bottom:10px"><div class="row"><b>${g.g===oggi?'Oggi':new Date(g.g+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</b><b class="num">${euro(g.t)}</b></div>
+    ${g.l.map(x=>`<div class="mov"><span>${esc(x.cli||'Cliente non indicato')} · ${esc(x.met)}${x.nota?' · '+esc(x.nota):''}</span><span class="num" style="color:var(--accent)">+${euro(x.imp)}</span><button class="sm ghost" data-ingdel="${x.id}" style="grid-column:1/-1;justify-self:end">Elimina</button></div>`).join('')}</div>`).join(''):'<p class="note">Nessun incasso ingrosso registrato.</p>'}`;
+}
+function bindIngrosso(){
+  const f=S.ing;
+  const leggiTesto=()=>{const a=$('#ingAltro');if(a)f.altro=a.value;f.imp=$('#ingImp').value;f.nota=$('#ingNota').value;f.g=$('#ingData').value||f.g};
+  $('#ingCli').onchange=e=>{leggiTesto();f.cli=e.target.value;render()};
+  document.querySelectorAll('[data-met]').forEach(b=>b.onclick=()=>{leggiTesto();f.met=b.dataset.met;render()});
+  $('#ingOk').onclick=()=>{leggiTesto();
+    const imp=parseFloat(String(f.imp).replace(/\./g,'').replace(',','.'));
+    if(!f.cli){toast('Scegli il cliente');return}
+    if(!(imp>0)){toast('Scrivi un importo valido');return}
+    let cli='',cred=null;
+    if(f.cli[0]==='c'){cred=+f.cli.slice(1);const c=S.crediti.find(c=>c.id===cred);if(!c)return;if(imp>saldo(c)+0.005){toast(c.nome+' deve solo '+euro(saldo(c))+'. Per un importo maggiore scegli la rubrica o "Altro cliente"');return}}
+    else if(f.cli[0]==='a'){const a=S.anag.find(c=>'a'+c.id===f.cli);cli=a?a.rs:''}
+    else{cli=(f.altro||'').trim();if(!cli){toast('Scrivi il nome del cliente');return}}
+    const x=registraIncassoIng({cli,imp,met:f.met,nota:f.nota.trim(),g:f.g,cred});
+    S.ing={cli:'',altro:'',imp:'',met:f.met,g:isoGiorno(new Date()),nota:''};render();toast('Incasso ingrosso di '+euro(x.imp)+' registrato')};
+  document.querySelectorAll('[data-ingdel]').forEach(b=>b.onclick=()=>{if(!confirm('Eliminare questo incasso? Se era collegato a un credito, il debito del cliente torna com\'era.'))return;eliminaIncassoIng(b.dataset.ingdel);render();toast('Incasso eliminato')});
+}
+
 /* ---------- CASSA ---------- */
 function vCassa(){
   const tot=totCarr();
   const cats=['Tutti',...Object.keys(REP).filter(c=>S.prodotti.some(p=>p.cat===c))];
-  const nuovi=S.ordini.filter(o=>o.stato==='Nuovo'),credAp=S.crediti.filter(c=>saldo(c)>0),credTot=credAp.reduce((s,c)=>s+saldo(c),0),daInv=(S.documenti||[]).filter(d=>/^Da /.test(d.stato||'')).length;
+  const nuovi=S.ordini.filter(o=>o.stato==='Nuovo'),credAp=S.crediti.filter(c=>saldo(c)>0),credTot=credAp.reduce((s,c)=>s+saldo(c),0),credIng=totCred('ingrosso'),credDet=totCred('dettaglio'),ingOggi=ingSomma(isoGiorno(new Date()),isoGiorno(new Date())),daInv=(S.documenti||[]).filter(d=>/^Da /.test(d.stato||'')).length;
   return `<div class="dash">
-    <div class="dk dark"><small>Incasso di oggi</small><b class="num">${euro(S.incassoOggi)}</b><span>${S.scontrini} scontrini</span><div class="dkl"><button class="hero-link" id="heroKpi">Andamento →</button><button class="hero-link" id="chiusura">Chiusura cassa →</button></div></div>
+    <div class="dk dark"><small>Incasso di oggi</small><b class="num">${euro(S.incassoOggi+ingOggi)}</b><span>Cassa ${euro(S.incassoOggi)} (${S.scontrini} scontrini) · Ingrosso ${euro(ingOggi)}</span><div class="dkl"><button class="hero-link" id="heroKpi">Andamento →</button><button class="hero-link" id="chiusura">Chiusura cassa →</button></div></div>
     <button class="dk" data-go="ordini"><small>Ordini da evadere</small><b class="num">${nuovi.length}</b><span>dai rappresentanti</span></button>
-    <button class="dk" data-go="crediti"><small>Crediti aperti</small><b class="num">${euro(credTot)}</b><span>${credAp.length} clienti${credAp.filter(c=>giorniDa(c.dal)>30).length?' · '+credAp.filter(c=>giorniDa(c.dal)>30).length+' da oltre 30 giorni':''}</span></button>
+    <button class="dk" data-go="crediti"><small>Crediti aperti</small><b class="num">${euro(credTot)}</b><span>Ingrosso ${euro(credIng)} · Dettaglio ${euro(credDet)}<br>${credAp.length} clienti${credAp.filter(c=>giorniDa(c.dal)>30).length?' · '+credAp.filter(c=>giorniDa(c.dal)>30).length+' da oltre 30 giorni':''}</span></button>
     <button class="dk" data-go="documenti"><small>Documenti da gestire</small><b class="num">${daInv}</b><span>fatture e DDT</span></button>
   </div>
   ${nuovi.length?`<div class="dord"><div class="dh"><h3>Ordini da evadere</h3><button class="hero-link" data-go="ordini">Vedi tutti →</button></div>${nuovi.slice(0,4).map(o=>`<button class="dr" data-go="ordini"><b class="num">${o.n}</b><span><b>${o.cliente}</b><small>${o.rapp||''}${o.ts?' · '+quando(o.ts):''}</small></span><b class="num">${euro(totOrd(o))} <small>+ IVA</small></b></button>`).join('')}</div>`:''}
@@ -1184,7 +1230,7 @@ function vChiusura(){
   <div class="tiles"><div class="tile"><span>Incasso totale</span><b class="num">${euro(S.incassoOggi)}</b></div><div class="tile"><span>Scontrini</span><b class="num">${S.scontrini}</b></div>
   <div class="tile"><span>Contanti</span><b class="num">${euro(c)}</b></div><div class="tile"><span>Carte e bancomat</span><b class="num">${euro(k)}</b></div></div>
   <div class="card row" style="margin-top:12px"><span class="muted">Scontrino medio</span><b class="num">${euro(S.scontrini?S.incassoOggi/S.scontrini:0)}</b></div>
-  <p class="note" style="margin-top:10px">Gli incassi prima dell'uso della cassa nuova sono un dato di esempio. Il totale si azzera da solo a mezzanotte.</p>`;
+  <p class="note" style="margin-top:10px">Il totale si azzera da solo a mezzanotte. Gli incassi ingrosso sono registrati a parte nella sezione Ingrosso.</p>`;
 }
 /* ---------- MAGAZZINO ---------- */
 function secPromo(){const oggi=isoGiorno(new Date()),L=(S.promo||[]).map((x,i)=>({...x,i})).filter(x=>!x.off&&(!x.al||x.al>=oggi));
@@ -1210,7 +1256,7 @@ function vMagazzino(){
     <label class="scan" for="foto"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
       <div><b>Carica merce da foto della fattura</b><div class="muted">L'IA legge prodotti, quantità e costi, tu confermi</div></div>
       <input type="file" id="foto" accept="image/*" hidden></label>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><button id="esempio" class="sm ghost">Prova con una fattura di esempio</button><button id="etich" class="sm ghost">Stampa etichette</button><button id="nuovoArt" class="sm go">+ Nuovo articolo</button></div>${secPromo()}
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button id="etich" class="sm ghost">Stampa etichette</button><button id="nuovoArt" class="sm go">+ Nuovo articolo</button></div>${secPromo()}
     ${S.aiRighe?vAI():''}
     <div class="kpis">
       <div class="kpi"><b class="num">${S.prodotti.length}</b><span>Articoli</span></div>
@@ -1260,12 +1306,11 @@ function bindMagazzino(){
   document.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>{S.promoEdit=+b.dataset.pe;S.pd=JSON.parse(JSON.stringify(S.promo[S.promoEdit]));S.pq='';S.modal='promo';render()});
   if(!S.magOn){$('#etich').onclick=()=>{S.modal='etichette';render()};const cq=$('#cercaMag');cq.oninput=()=>{S.magQ=cq.value;listaMag()};listaMag();
     $('#attivaMag').onclick=()=>{if(!confirm('Attivare il magazzino? Da adesso cassa, ordini e tablet useranno le giacenze.'))return;S.magOn=true;render();toast('Magazzino attivo')};return}
-  const leggi=()=>{S.aiRighe=null;render();toast('Lettura della fattura…');setTimeout(()=>{S.aiRighe=[{id:trova(/COCA COLA/),q:24,costo:1.10},{id:trova(/BARILLA/),q:30,costo:0.62},{id:trova(/NUTELLA/),q:6,costo:3.40},{id:trova(/ACQUA/),q:48,costo:0.21}];render()},1100)};
   const leggiFoto=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
     toast('Claude sta leggendo la fattura…');
     try{const righe=await leggiFattura(f);S.aiRighe=righe.filter(r=>r.q>0);const persi=S.aiRighe.filter(r=>!r.id).length;render();toast(persi?persi+' righe non trovate nel catalogo: controllale':'Fattura letta: controlla e conferma')}
     catch(err){if(err&&err.code==='no_key'){S.modal='chiave';render();toast('Inserisci la chiave Gemini per leggere le fatture');return}toast(msgFoto(err))}};
-  $('#foto').onchange=leggiFoto;$('#esempio').onclick=leggi;
+  $('#foto').onchange=leggiFoto;
   $('#etich').onclick=()=>{S.modal='etichette';render()};
   if(S.aiRighe){$('#aiNo').onclick=()=>{S.aiRighe=null;render()};
     $('#aiOk').onclick=()=>{let n=0;S.aiRighe.forEach((r,i)=>{if(!r.id)return;const q=+$('#aiq'+i).value||0;P(r.id).qta+=q;n+=q});S.aiRighe=null;render();toast(n+' pezzi caricati in magazzino')}}
@@ -1585,26 +1630,30 @@ function bindModalNuovi(){
 /* ---------- CREDITI ---------- */
 function vCrediti(){
   if(S.credSel!==null)return vCredito(S.crediti.find(c=>c.id===S.credSel));
-  const lista=S.crediti.filter(c=>saldo(c)>0.005).sort((a,b)=>saldo(b)-saldo(a));
-  const tot=lista.reduce((s,c)=>s+saldo(c),0);
-  const oltre=lista.filter(c=>giorniDa(c.dal)>30);
-  return `<h2>Clienti a credito</h2><p class="sub">Chi deve dei soldi al negozio, da quanto tempo, e i promemoria per ricordarlo.</p>
-  <div class="hero" style="background:var(--bad)"><div><small style="color:#ffd9d5">Da incassare in totale</small><b class="num">${euro(tot)}</b></div><div style="text-align:right"><small style="color:#ffd9d5">Oltre 30 giorni</small><b class="num" style="font-size:22px">${oltre.length}</b></div></div>
+  const tab=S.credTab||'ingrosso',tutti=S.crediti.filter(c=>saldo(c)>0.005);
+  const lista=tutti.filter(c=>tipoCred(c)===tab).sort((a,b)=>saldo(b)-saldo(a));
+  const tot=lista.reduce((s,c)=>s+saldo(c),0),oltre=lista.filter(c=>giorniDa(c.dal)>30);
+  return `<h2>Clienti a credito</h2><p class="sub">Chi deve dei soldi, da quanto tempo e i promemoria. Divisi tra ingrosso e dettaglio.</p>
+  <div class="seg" style="margin-bottom:12px"><button data-ctab="ingrosso" class="${tab==='ingrosso'?'on':''}">Ingrosso · ${euro(totCred('ingrosso'))}</button><button data-ctab="dettaglio" class="${tab==='dettaglio'?'on':''}">Dettaglio · ${euro(totCred('dettaglio'))}</button></div>
+  <div class="hero" style="background:var(--bad)"><div><small style="color:#ffd9d5">Da incassare · ${tab}</small><b class="num">${euro(tot)}</b></div><div style="text-align:right"><small style="color:#ffd9d5">Oltre 30 giorni</small><b class="num" style="font-size:22px">${oltre.length}</b></div></div>
   ${lista.filter(c=>c.prom.on).length?`<div class="card row" style="margin-top:12px;background:var(--accent-soft);border-color:var(--accent-soft)"><span style="font-size:14px"><b>Prossimo promemoria:</b> ${lista.filter(c=>c.prom.on)[0].nome}, ${prossima(lista.filter(c=>c.prom.on)[0].prom)}</span></div>`:''}
-  <div class="label">Clienti con un debito aperto</div>
+  <div class="label">Clienti ${tab} con un debito aperto</div>
   <div>${lista.map(c=>{const g=giorniDa(c.dal);return `<button class="debt" data-cr="${c.id}">
     <span class="avatar">${iniziali(c.nome)}</span>
-    <span style="flex:1;min-width:0"><b style="display:block">${c.nome}</b><span class="muted">da ${g} giorni ${g>30?'<span class="pill out">In ritardo</span>':''}</span>
+    <span style="flex:1;min-width:0"><b style="display:block">${esc(c.nome)}</b><span class="muted">da ${g} giorni ${g>30?'<span class="pill out">In ritardo</span>':''}</span>
       ${c.prom.on?`<span class="bell" style="display:flex;margin-top:3px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9"/></svg>${descr(c.prom)}</span>`:'<span class="muted" style="display:block;font-size:12px">Nessun promemoria</span>'}</span>
-    <span class="amount">${euro(saldo(c))}</span></button>`}).join('')||'<p class="note">Nessun cliente ha debiti aperti.</p>'}</div>
-  <button class="primary" id="nuovoCred" style="width:100%;margin-top:14px">Aggiungi cliente a credito</button>`;
+    <span class="amount">${euro(saldo(c))}</span></button>`}).join('')||'<p class="note">Nessun cliente '+tab+' ha debiti aperti.</p>'}</div>
+  <button class="primary" id="nuovoCred" style="width:100%;margin-top:14px">Aggiungi cliente a credito ${tab}</button>`;
 }
 function vCredito(c){
   const pr=c.prom;
   return `<div class="row"><button class="sm ghost" id="indietro">← Crediti</button><span class="pill ${giorniDa(c.dal)>30?'out':'low'}">da ${giorniDa(c.dal)} giorni</span></div>
+  <div class="row" style="margin-top:10px"><span class="pill dark">Credito ${tipoCred(c)}</span><button class="sm ghost" id="cambiaTipo">Sposta in ${tipoCred(c)==='ingrosso'?'dettaglio':'ingrosso'}</button></div>
   <div style="display:flex;gap:12px;align-items:center;margin:14px 0"><span class="avatar" style="width:52px;height:52px;font-size:17px">${iniziali(c.nome)}</span><div><h2 style="margin:0">${c.nome}</h2><span class="muted num">${c.tel}</span></div></div>
   <div class="card"><div class="row"><span class="muted">Deve ancora</span><span class="big num" style="color:var(--bad)">${euro(saldo(c))}</span></div>
+    ${tipoCred(c)==='ingrosso'?`<div class="chips" style="margin-top:12px">${METODI.map((m,i)=>`<button data-cmet="${m}" class="${(S.credMet||'Bonifico')===m?'on':''}">${m}</button>`).join('')}</div>`:''}
     <div class="row" style="margin-top:12px;gap:8px"><input id="impPag" class="num" type="number" step="0.01" placeholder="Importo €" style="flex:1"><button class="go" id="regPag">Registra pagamento</button></div>
+    ${tipoCred(c)==='ingrosso'?'<p class="note" style="margin:6px 0 0">Il pagamento conta anche negli incassi ingrosso dell\'Andamento.</p>':''}
     <button class="sm ghost" id="addDeb" style="margin-top:8px">+ Aggiungi spesa a credito</button></div>
 
   <div class="label">Promemoria ricorrente</div>
@@ -1627,11 +1676,14 @@ function vCredito(c){
 function bindCrediti(){
   if(S.credSel===null){
     document.querySelectorAll('[data-cr]').forEach(b=>b.onclick=()=>{S.credSel=+b.dataset.cr;render();scrollTo(0,0)});
+    document.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=()=>{S.credTab=b.dataset.ctab;render()});
     $('#nuovoCred').onclick=()=>{S.modal='nuovoCred';render()};return;
   }
   const c=S.crediti.find(c=>c.id===S.credSel);
   $('#indietro').onclick=()=>{S.credSel=null;render()};
-  $('#regPag').onclick=()=>{const v=+$('#impPag').value;if(!(v>0)){toast('Scrivi un importo');return}c.mov.push({d:oggiStr(),t:'Pagamento ricevuto',v:-v});render();toast(saldo(c)<=0.005?'Debito saldato':'Pagamento registrato, resta '+euro(saldo(c)))};
+  document.querySelectorAll('[data-cmet]').forEach(b=>b.onclick=()=>{S.credMet=b.dataset.cmet;const v=$('#impPag').value;render();$('#impPag').value=v});
+  $('#cambiaTipo').onclick=()=>{c.tipo=tipoCred(c)==='ingrosso'?'dettaglio':'ingrosso';S.credTab=c.tipo;render();toast('Spostato nei crediti '+c.tipo)};
+  $('#regPag').onclick=()=>{const v=+$('#impPag').value;if(!(v>0)){toast('Scrivi un importo');return}if(tipoCred(c)==='ingrosso')registraIncassoIng({imp:v,met:S.credMet||'Bonifico',cred:c.id});else c.mov.push({d:oggiStr(),t:'Pagamento ricevuto',v:-v});render();toast(saldo(c)<=0.005?'Debito saldato':'Pagamento registrato, resta '+euro(saldo(c)))};
   $('#addDeb').onclick=()=>{const v=+$('#impPag').value;if(!(v>0)){toast('Scrivi l\'importo nel campo sopra');return}c.mov.push({d:oggiStr(),t:'Spesa a credito',v});render();toast('Aggiunti '+euro(v)+' al conto')};
   $('#swOn').onclick=()=>{c.prom.on=!c.prom.on;render()};
   if(!c.prom.on)return;
@@ -1720,7 +1772,7 @@ function bindOrdini(){
 /* ---------- DOCUMENTI ---------- */
 function vListino(){
   return `<h2>Listino prezzi</h2><p class="sub">I prezzi dei prodotti per la cassa e per l'app di Gino. Scrivi il prezzo <b>+ IVA</b>: si salva subito e il prezzo IVA compresa si calcola da solo.</p>
-  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="primary" id="liNuovo">+ Nuovo prodotto</button><button class="ghost" id="liSelez">☑ Seleziona</button><button class="ghost" id="liFoto">📷 Aggiungi da foto</button><input type="file" id="liFotoIn" accept="image/*" style="display:none"><button class="ghost" id="liImp">Carica un listino</button><button class="ghost" id="liKey">${LS.get('dc.gemini')?'✓ Chiave Gemini inserita':'🔑 Inserisci chiave Gemini'}</button></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="primary" id="liNuovo">+ Nuovo prodotto</button><button class="ghost" id="liSelez">☑ Seleziona</button><button class="ghost" id="liFoto">📷 Aggiungi da foto</button><input type="file" id="liFotoIn" accept="image/*" style="display:none"><button class="ghost" id="liImp">Carica un listino</button><button class="ghost" id="liForn">Listino fornitori</button><button class="ghost" id="liKey">${LS.get('dc.gemini')?'✓ Chiave Gemini inserita':'🔑 Inserisci chiave Gemini'}</button></div>
   <input id="liQ" placeholder="Cerca per nome o codice a barre" autocomplete="off" value="${esc(S.liQ||'')}">
   <div class="muted" id="liConta" style="font-size:12.5px;margin:8px 2px"></div>
   <div id="liBar" style="display:none;position:sticky;top:0;z-index:5;background:var(--bg,#fff);padding:8px 0;gap:8px;flex-wrap:wrap;align-items:center"></div>
@@ -1760,6 +1812,7 @@ function bindListino(){
     const bn=document.createElement('div');bn.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#1a1a2e;color:#fff;padding:16px;text-align:center;font:600 16px system-ui;box-shadow:0 2px 12px #0006';bn.textContent='⏳ Sto leggendo la fattura… non chiudere, ci vogliono 10-30 secondi';document.body.appendChild(bn);
     try{const r=await leggiFotoProdotti(f,t=>{bn.textContent='⏳ Sto leggendo la fattura… '+t});bn.remove();if(!r.length){alert('Non ho trovato prodotti nella foto: riprova più vicino e nitida');return}S.fn=r;S.modal='fotoNuovi';render()}
     catch(err){bn.remove();if(err&&err.code==='no_key'){S.modal='chiave';render();return}alert(msgFoto(err))}};
+  $('#liForn').onclick=()=>{S.view='fornitori';render();scrollTo(0,0)};
   $('#liKey').onclick=()=>{S.modal='chiave';render()};
   lista();barra();
 }
@@ -1912,11 +1965,12 @@ function stampaDDT(d){
 function vModal(){
   if(S.modal==='paga')return vPaga();
   if(S.modal==='chiusura')return vChiusura();
+  if(S.modal==='acq')return vAcqModal();
   if(['etichette','importa','chiave','art','promo','listinoImp','fotoNuovi'].includes(S.modal))return vModalNuovi();
   const m=S.modal;
   if(m==='scegliCredito'){const tot=totCarr();
-    return `<h2>Metti a credito</h2><p class="sub">${euro(tot)} sul conto di:</p><div>${S.crediti.map(c=>`<button class="debt" data-pc="${c.id}"><span class="avatar">${iniziali(c.nome)}</span><span style="flex:1"><b>${c.nome}</b><div class="muted">deve già ${euro(saldo(c))}</div></span><span class="muted">›</span></button>`).join('')}</div><button class="ghost" data-close style="width:100%;margin-top:12px">Annulla</button>`}
-  if(m==='nuovoCred')return `<h2>Nuovo cliente a credito</h2><div class="stack" style="margin-top:10px"><input id="ncNome" placeholder="Nome cliente o attività"><input id="ncTel" placeholder="Telefono" inputmode="tel"><input id="ncImp" class="num" type="number" step="0.01" placeholder="Importo iniziale €"><button class="primary" id="ncSalva">Aggiungi</button><button class="ghost" data-close>Annulla</button></div>`;
+    return `<h2>Metti a credito</h2><p class="sub">${euro(tot)} sul conto di:</p><div>${S.crediti.filter(c=>tipoCred(c)==='dettaglio').map(c=>`<button class="debt" data-pc="${c.id}"><span class="avatar">${iniziali(c.nome)}</span><span style="flex:1"><b>${c.nome}</b><div class="muted">deve già ${euro(saldo(c))}</div></span><span class="muted">›</span></button>`).join('')}</div><button class="ghost" data-close style="width:100%;margin-top:12px">Annulla</button>`}
+  if(m==='nuovoCred')return `<h2>Nuovo cliente a credito</h2><div class="stack" style="margin-top:10px"><input id="ncNome" placeholder="Nome cliente o attività"><input id="ncTel" placeholder="Telefono" inputmode="tel"><select id="ncTipo"><option value="ingrosso" ${(S.credTab||'ingrosso')==='ingrosso'?'selected':''}>Credito ingrosso</option><option value="dettaglio" ${S.credTab==='dettaglio'?'selected':''}>Credito dettaglio</option></select><input id="ncImp" class="num" type="number" step="0.01" placeholder="Importo iniziale €"><button class="primary" id="ncSalva">Aggiungi</button><button class="ghost" data-close>Annulla</button></div>`;
   if(m.stampa!==undefined){const o=S.ordini[m.stampa];
     return `<div class="row"><h2>Stampa ordine</h2><button class="sm ghost" data-close>Chiudi</button></div>
     <div class="sheet" style="margin-top:10px"><div class="row" style="align-items:flex-start"><div><b style="font-size:17px">Dolce Caffè</b><div class="muted">Ordine cliente</div></div><div class="r"><b class="num">${o.n}</b><div class="muted">${quando(o.ts)}</div></div></div>
@@ -1938,11 +1992,10 @@ function vModal(){
     <button class="sm ghost" id="addRiga" style="align-self:flex-start">+ Aggiungi riga</button>
     ${d.tipo!=='DDT'?`<div class="card stack" style="gap:4px;background:var(--soft);border-color:var(--soft)"><div class="row"><span class="muted">Imponibile</span><span class="num">${euro(imp)}</span></div><div class="row"><span class="muted">IVA</span><span class="num">${euro(iva)}</span></div><div class="row"><b>Totale</b><span class="big num" style="font-size:22px">${euro((imp+iva)*(d.tipo==='Note di credito'?-1:1))}</span></div></div>`:`<input id="docCaus" value="Vendita" placeholder="Causale del trasporto">`}
     <button class="go" id="salvaDoc">Emetti</button></div>`}
-  if(m==='reale')return `<h2>Iniziare a usarlo davvero?</h2><p class="sub">Si cancellano tutti i dati di prova: incassi, crediti, clienti delle offerte, ordini, documenti e grafici di esempio. Le giacenze partono da zero. Restano il catalogo, gli articoli che hai aggiunto o modificato, le foto e i dati dell'azienda. Vale per telefono e tablet collegati.</p><div class="row" style="gap:8px"><button class="ghost" data-close style="flex:1">Annulla</button><button class="primary" id="realeOk" style="flex:1.4">Sì, parti da zero</button></div>`;
-  if(m==='ripristino')return `<h2>Ripristinare i dati demo?</h2><p class="sub">Tornano magazzino, crediti, clienti e ordini di esempio. Le prove fatte finora vengono cancellate.</p><div class="row" style="gap:8px"><button class="ghost" data-close style="flex:1">Annulla</button><button class="primary" id="ripOk" style="flex:1.4">Ripristina</button></div>`;
   return '';
 }
 function bindModal(){
+  if(S.modal==='acq'){bindAcqModal();return}
   if(S.modal==='paga'||S.modal==='chiusura'){
     document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{S.modal=null;render()});
     $('#mback').onclick=e=>{if(e.target.id==='mback'){S.modal=null;render()}};
@@ -1972,9 +2025,7 @@ function bindModal(){
       toast(o.rs+' salvato');torna()};
     const del=$('#delAn');if(del)del.onclick=()=>{if(!confirm('Eliminare '+S.anag[m.anagEdit].rs+' dalla rubrica?'))return;{const x=S.anag[m.anagEdit];if(x.cod){S.anagDel=S.anagDel||[];S.anagDel.push(String(x.cod))}}S.anag.splice(m.anagEdit,1);torna()}}
   if(m==='nuovoCred')$('#ncSalva').onclick=()=>{const n=$('#ncNome').value.trim(),v=+$('#ncImp').value;if(!n||!(v>0)){toast('Inserisci nome e importo');return}
-    S.crediti.push({id:Date.now(),nome:n,tel:$('#ncTel').value,dal:isoGiorno(new Date()),mov:[{d:oggiStr(),t:'Spesa a credito',v}],prom:{on:true,freq:'Ogni settimana',giorno:0,ora:'09:00',wa:false}});S.modal=null;render();toast(n+' aggiunto ai crediti')};
-  if(m==='reale')$('#realeOk').onclick=async()=>{$('#realeOk').disabled=true;S.modal=null;S.carrello=[];S.credSel=null;S.aiRighe=null;S.waLinks=null;await Store.ripristina(true);S.visti=new Set();S.view='cassa';render();scrollTo(0,0);toast('Pronto: dati di prova cancellati')};
-  if(m==='ripristino')$('#ripOk').onclick=async()=>{$('#ripOk').disabled=true;S.modal=null;S.carrello=[];S.credSel=null;S.aiRighe=null;S.waLinks=null;await Store.ripristina();S.visti=new Set(S.ordini.map(o=>o.id));S.view='cassa';render();scrollTo(0,0);toast('Dati demo ripristinati')};
+    S.crediti.push({id:Date.now(),nome:n,tipo:$('#ncTipo').value,tel:$('#ncTel').value,dal:isoGiorno(new Date()),mov:[{d:oggiStr(),t:'Spesa a credito',v}],prom:{on:true,freq:'Ogni settimana',giorno:0,ora:'09:00',wa:false}});S.credTab=$('#ncTipo').value;S.modal=null;render();toast(n+' aggiunto ai crediti '+S.credTab)};
   if(m&&m.stampa!==undefined)$('#stampaOk').onclick=()=>{const o=S.ordini[m.stampa];stampaFile('ordine-'+o.n+'.html','<style>body{font:13px Arial,sans-serif;padding:16mm;color:#000}table{width:100%;border-collapse:collapse;margin-top:12px}td,th{padding:6px 4px;border-bottom:1px solid #ddd;text-align:left}th{font-size:10px;text-transform:uppercase;color:#666}.r{text-align:right}.row{display:flex;justify-content:space-between}.muted{color:#666}</style>'+document.querySelector('.sheet').outerHTML)};
   if(m&&m.doc){const d=m.doc;
     const sel=$('#docCli');if(!d.cli)d.cli=sel.value;const scCli=()=>{const a=d.cli&&d.cli[0]==='a'?S.anag.find(c=>'a'+c.id===d.cli):null;return a?+a.sc||0:0};sel.onchange=()=>{d.cli=sel.value;const v=scCli();d.righe.forEach(r=>r.sc=v);render()};
@@ -1993,25 +2044,7 @@ function bindModal(){
 
 /* ---------- RENDER ---------- */
 /* ---------- ANDAMENTO (KPI) ---------- */
-const SUPC=['#2a78d6','#eb6834','#1baf7a'];
-const FORN=(()=>{const o={},mesi=['giu','lug','ago','set','ott','nov'];
-  const def=[[/COCA COLA/,'Ionio Distribuzione','Calabria Food srl','Bevande Sud'],[/NUTELLA/,'Dolciaria Bruzia','Ionio Distribuzione'],[/BARILLA/,'Calabria Food srl','Ionio Distribuzione','Cash & Carry KR'],[/CAFF/,'Torrefazione Sud srl','Ionio Distribuzione','Calabria Food srl'],[/ACQUA/,'Bevande Sud','Calabria Food srl']];
-  const f=[[.60,.60,.62,.62,.59,.59],[.56,.57,.57,.58,.58,.57],[.66,.65,.65,.64,.64,.65]];
-  def.forEach(([re,...nomi],k)=>{const id=trova(re),p=CATID.get(id);if(!p||o[id])return;
-    o[id]={um:'pezzo',mesi,f:nomi.map((n,i)=>({nome:n,p:f[(i+k)%3].map(x=>Math.round(p.prezzo*x*100)/100),qta:[60,30,12][i]}))}});
-  return o})();
-const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
-function analisiForn(id){const d=FORN[id];const rows=d.f.map((f,i)=>({...f,c:SUPC[i],ult:f.p[f.p.length-1],media:avg(f.p),var:(f.p[f.p.length-1]-f.p[0])/f.p[0]}));
-  const best=rows.reduce((a,b)=>b.ult<a.ult?b:a);rows.forEach(r=>r.best=r===best);
-  const risp=rows.filter(r=>!r.best).reduce((s,r)=>s+(r.ult-best.ult)*r.qta/6,0);return {d,rows,best,risp}}
-let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
-const PER={
-  Settimana:{lab:['Gio','Ven','Sab','Dom','Lun','Mar','Mer'],k:1,prev:'settimana scorsa'},
-  Mese:{lab:Array.from({length:30},(_,i)=>String(i+5>31?i+5-31:i+5)),k:4.3,prev:'mese scorso'},
-  Anno:{lab:['dic','gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov'],k:52,prev:'anno scorso'}
-};
-function serie(p){seed=p==='Settimana'?11:p==='Mese'?29:53;const L=PER[p].lab.length;const base=p==='Anno'?9800:390;
-  const cur=[],old=[];for(let i=0;i<L;i++){const w=p==='Anno'?(1+.25*Math.sin((i-6)/12*6.28)):p==='Settimana'?[1,1.15,1.35,.55,.9,.95,1.05][i]:(1+.3*Math.sin(i/7*6.28));cur.push(Math.round(base*w*(1.02+rnd()*.2)));old.push(Math.round(base*w*(.9+rnd()*.18)))}return {cur,old}}
+const PER={Settimana:{},Mese:{},Anno:{}};
 function lineChart(id,labels,ser,fmt){
   const W=340,H=170,pl=40,pr=8,pt=10,pb=24;const all=ser.flatMap(s=>s.v);let mx=Math.max(...all),mn=Math.min(...all,0);
   if(fmt.zero===false){const sp=(mx-Math.min(...all))||1;mn=Math.min(...all)-sp*.4;mx=mx+sp*.4;}
@@ -2037,32 +2070,33 @@ function bars(items,fmt,max){const mx=max||Math.max(...items.map(i=>i.v));return
 
 const periodi=p=>`<div class="period">${['Oggi',...Object.keys(PER)].map(x=>`<button class="${p===x?'on':''}" data-per="${x}">${x==='Oggi'?'Oggi':x==='Settimana'?'7 giorni':x==='Mese'?'30 giorni':'12 mesi'}</button>`).join('')}</div>`;
 const tab=(rows,h)=>rows.length?`<table class="mini-t"><thead><tr>${h.map((x,i)=>`<th class="${i?'r':''}">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${i?'r num':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p class="note">Ancora nessuna vendita.</p>';
-function secForn(){if(S.reale)return '';const sel=FORN[S.fornSel]?S.fornSel:+Object.keys(FORN)[0],A=analisiForn(sel);
-  const rispTot=Object.keys(FORN).reduce((s,id)=>s+analisiForn(+id).risp,0);
-  return `<div class="sec"><h3>Fornitore migliore per prodotto</h3><p class="why">Calcolato dalle fatture caricate con la foto. Per ogni prodotto confronta il prezzo di tutti i fornitori, riportato alla stessa unità.</p>
-    <div class="save"><div><div class="muted">Risparmio possibile al mese</div><div style="font-size:12.5px;color:var(--muted)">comprando sempre dal più conveniente</div></div><b class="num">${euro(rispTot)}</b></div>
-    <div class="prodsel" style="margin-top:12px">${Object.keys(FORN).map(id=>`<button class="${+id===sel?'on':''}" data-fs="${id}"><span class="img">${pack(P(+id))}</span>${P(+id).nome.replace(/ \d.*$/,'').replace(/ x\d+$/,'')}</button>`).join('')}</div>
-    <div style="margin-top:12px"><b>${P(sel).nome}</b><div class="muted">Prezzo d'acquisto per ${A.d.um}, ultime fatture</div></div>
-    ${A.d.nota?`<p class="note" style="margin-top:10px">${A.d.nota}</p>`:''}
-    <table class="mini-t" style="margin-top:10px"><thead><tr><th>Fornitore</th><th class="r">Ultimo</th><th class="r">Media</th><th class="r">Var.</th></tr></thead>
-    <tbody>${A.rows.slice().sort((a,b)=>a.ult-b.ult).map(r=>`<tr><td><span class="dot" style="background:${r.c}"></span>${r.nome}${r.best?'<span class="best">Migliore</span>':''}</td><td class="r num">${euro(r.ult)}</td><td class="r num">${euro(r.media)}</td><td class="r">${dl(r.var,true)}</td></tr>`).join('')}</tbody></table>
-    <p class="muted" style="margin:10px 0 0">Se compri ${P(sel).nome.toLowerCase()} solo da <b style="color:var(--ink)">${A.best.nome}</b> risparmi circa <b class="num" style="color:var(--accent)">${euro(A.risp)}</b> al mese.</p>
-  </div>`}
-function secDemo(){if(S.reale)return `<div class="sec" style="background:var(--soft);border-color:var(--soft)"><h3>Rappresentanti</h3><div class="stack"><button class="primary" id="vaiTablet">Apri la modalità tablet rappresentanti</button></div></div>`;return `<div class="sec" style="background:var(--soft);border-color:var(--soft)"><h3>Demo</h3><p class="why">Strumenti per mostrare l'app. <span data-sync class="live" style="display:inline-flex;margin-left:4px"></span></p>
-    <div class="stack"><button class="primary" id="vaiTablet">Apri la modalità tablet rappresentanti</button>
-    <button class="ghost" id="ripristina">Ripristina i dati demo</button>
-    <button class="go" id="inizia">Inizia a usarlo davvero (cancella i dati di prova)</button>
-    <p class="note">Il ripristino rimette i dati di esempio per presentare l'app. "Inizia a usarlo davvero" svuota incassi, crediti, clienti e ordini e mette le giacenze a zero. I numeri di 7 giorni, 30 giorni e 12 mesi restano di esempio finché non si accumulano vendite vere.</p></div></div>`}
+function secDemo(){return `<div class="sec" style="background:var(--soft);border-color:var(--soft)"><h3>Rappresentanti</h3><div class="stack"><button class="primary" id="vaiTablet">Apri la modalità tablet rappresentanti</button></div></div>`}
+const costoMin=id=>{const l=(S.acq||[]).filter(a=>a.prodId===id&&a.costo>0);return l.length?Math.min(...l.map(a=>a.costo)):null};
+function secMargine(vend){
+  const con=(vend||[]).filter(v=>costoMin(v.p.id)!=null);
+  let h='<div class="sec"><h3>Marginalità</h3>';
+  if(!con.length){
+    h+=`<div class="card" style="background:var(--warn-soft);border-color:var(--warn-soft)"><b>In sospeso</b><p class="muted" style="margin:6px 0 0">Per calcolare il margine servono i prezzi di acquisto. Appena Daniel manda il listino dei fornitori si inseriscono qui, e li può aggiungere anche lui.</p></div>`;
+  }else{
+    let ric=0,mar=0;con.forEach(v=>{const net=v.e/(1+aliq(v.p)/100);ric+=net;mar+=net-costoMin(v.p.id)*v.q});
+    h+=`<div class="tiles"><div class="tile"><span>Margine di oggi</span><b class="num">${euro(mar)}</b></div><div class="tile"><span>Margine sul venduto</span><b class="num">${ric?(mar/ric*100).toFixed(1).replace('.',','):'0'}%</b></div></div>
+    <p class="note" style="margin-top:8px">Calcolato su ${con.length} prodotti su ${vend.length} venduti oggi: gli altri non hanno ancora il prezzo di acquisto. Ricavi senza IVA, costo del fornitore più conveniente.</p>`;
+  }
+  return h+'<button class="ghost" id="vaiForn" style="width:100%;margin-top:10px">Listino fornitori →</button></div>';
+}
 function vOggi(){
   const O=S.oggi,ore=Object.keys(O.ore).map(Number).sort((a,b)=>a-b),nScontr=ore.reduce((s,h)=>s+O.ore[h][0],0);
   const vend=Object.keys(O.vend).filter(id=>P(+id)).map(id=>({p:P(+id),q:O.vend[id][0],e:O.vend[id][1]})).sort((a,b)=>b.e-a.e);
   const reps=Object.keys(O.rep).map(k=>[k,O.rep[k]]).sort((a,b)=>b[1]-a[1]);
   const ord=S.ordini.filter(o=>stessoGiorno(new Date(o.ts),new Date())),ordTot=ord.reduce((s,o)=>s+totOrd(o),0);
   const credTot=S.crediti.reduce((s,c)=>s+Math.max(0,saldo(c)),0);
+  const oggiI=isoGiorno(new Date()),ingO=ingSomma(oggiI,oggiI),ingLista=(S.ingrosso||[]).filter(x=>x.g===oggiI);
   const giorno=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
   return `<h2>Andamento</h2><p class="sub">Oggi, ${giorno}. Si aggiorna a ogni vendita.</p>${periodi('Oggi')}
   <div class="tiles" style="margin-top:12px">
-    <div class="tile"><span>Incasso di oggi</span><b class="num">${euro(S.incassoOggi)}</b></div>
+    <div class="tile"><span>Incasso totale di oggi</span><b class="num">${euro(S.incassoOggi+ingO)}</b></div>
+    <div class="tile"><span>Incasso cassa (dettaglio)</span><b class="num">${euro(S.incassoOggi)}</b></div>
+    <div class="tile"><span>Incasso ingrosso</span><b class="num">${euro(ingO)}</b></div>
     <div class="tile"><span>Scontrini</span><b class="num">${S.scontrini}</b></div>
     <div class="tile"><span>Scontrino medio</span><b class="num">${euro(S.scontrini?S.incassoOggi/S.scontrini:0)}</b></div>
     <div class="tile"><span>Pezzi venduti</span><b class="num">${vend.reduce((s,v)=>s+v.q,0)}</b></div>
@@ -2076,85 +2110,87 @@ function vOggi(){
   <div class="sec"><h3>Più venduti oggi</h3><p class="why">Ordinati per incasso.</p>
     ${tab(vend.slice(0,15).map(v=>[v.p.nome,v.q+' pz',euro(v.e)]),['Prodotto','Pezzi','Incasso'])}</div>
   <div class="sec"><h3>Incasso per reparto</h3>${tab(reps.map(([k,v])=>[k,euro(v)]),['Reparto','Incasso'])}</div>
-  <div class="sec"><h3>Crediti</h3><div class="tiles"><div class="tile"><span>Messo a credito oggi</span><b class="num">${euro(O.cred||0)}</b></div><div class="tile"><span>Totale da incassare</span><b class="num">${euro(credTot)}</b></div></div></div>
-  ${S.incassoOggi>0&&!nScontr?'<p class="note">L\'incasso di oggi comprende dati di esempio: il dettaglio per ora e per prodotto si riempie con le vendite fatte dalla cassa nuova.</p>':''}
-  ${secForn()}
+  <div class="sec"><h3>Crediti</h3><div class="tiles"><div class="tile"><span>Messo a credito oggi</span><b class="num">${euro(O.cred||0)}</b></div><div class="tile"><span>Totale da incassare</span><b class="num">${euro(credTot)}</b></div>
+    <div class="tile"><span>Crediti ingrosso</span><b class="num">${euro(totCred('ingrosso'))}</b></div><div class="tile"><span>Crediti dettaglio</span><b class="num">${euro(totCred('dettaglio'))}</b></div></div></div>
+  <div class="sec"><h3>Incassi ingrosso di oggi</h3>${tab(ingLista.map(x=>[esc(x.cli||'—')+' · '+esc(x.met),euro(x.imp)]),['Cliente','Importo'])}<button class="ghost" data-go-ing style="width:100%;margin-top:10px">Registra un incasso ingrosso →</button></div>
+  ${secMargine(vend)}
   ${secDemo()}`;
 }
 function vAndamentoReale(p){
   const oggi=new Date(),day=d=>isoGiorno(d),st=S.storia||{},val=k=>k===isoGiorno(oggi)?{i:S.incassoOggi||0,s:S.scontrini||0}:(st[k]||{i:0,s:0});
-  let lab=[],cur=[],old=[],sc=0,scOld=0;
-  if(p==='Anno'){for(let m=11;m>=0;m--){const d=new Date(oggi.getFullYear(),oggi.getMonth()-m,1);lab.push(d.toLocaleDateString('it-IT',{month:'short'}));const pre=day(d).slice(0,7),preO=(d.getFullYear()-1)+pre.slice(4);let a=0,b=0;Object.keys(st).concat([isoGiorno(oggi)]).forEach(k=>{if(k.startsWith(pre)){a+=val(k).i;sc+=val(k).s}if(k.startsWith(preO)){b+=val(k).i;scOld+=val(k).s}});cur.push(Math.round(a*100)/100);old.push(Math.round(b*100)/100)}}
-  else{const n=p==='Settimana'?7:30;for(let g=n-1;g>=0;g--){const d=new Date(oggi);d.setDate(d.getDate()-g);const d2=new Date(d);d2.setDate(d2.getDate()-n);lab.push(p==='Settimana'?d.toLocaleDateString('it-IT',{weekday:'short'}):String(d.getDate()));const v=val(day(d)),w=val(day(d2));cur.push(v.i);old.push(w.i);sc+=v.s;scOld+=w.s}}
-  const inc=cur.reduce((a,b)=>a+b,0),incOld=old.reduce((a,b)=>a+b,0),med=sc?inc/sc:0,medOld=scOld?incOld/scOld:0;
-  const credTot=S.crediti.reduce((s,c)=>s+Math.max(0,saldo(c)),0);
+  const ingG=k=>ingSomma(k,k),ingP=pre=>r2((S.ingrosso||[]).filter(x=>x.g.startsWith(pre)).reduce((a,x)=>a+x.imp,0));
+  let lab=[],cur=[],old=[],curI=[],oldI=[],sc=0,scOld=0;
+  if(p==='Anno'){for(let m=11;m>=0;m--){const d=new Date(oggi.getFullYear(),oggi.getMonth()-m,1);lab.push(d.toLocaleDateString('it-IT',{month:'short'}));const pre=day(d).slice(0,7),preO=(d.getFullYear()-1)+pre.slice(4);let a=0,b=0;Object.keys(st).concat([isoGiorno(oggi)]).forEach(k=>{if(k.startsWith(pre)){a+=val(k).i;sc+=val(k).s}if(k.startsWith(preO)){b+=val(k).i;scOld+=val(k).s}});cur.push(r2(a));old.push(r2(b));curI.push(ingP(pre));oldI.push(ingP(preO))}}
+  else{const n=p==='Settimana'?7:30;for(let g=n-1;g>=0;g--){const d=new Date(oggi);d.setDate(d.getDate()-g);const d2=new Date(d);d2.setDate(d2.getDate()-n);lab.push(p==='Settimana'?d.toLocaleDateString('it-IT',{weekday:'short'}):String(d.getDate()));const v=val(day(d)),w=val(day(d2));cur.push(v.i);old.push(w.i);curI.push(ingG(day(d)));oldI.push(ingG(day(d2)));sc+=v.s;scOld+=w.s}}
+  const sum=a=>a.reduce((x,y)=>x+y,0),inc=sum(cur),incOld=sum(old),incI=sum(curI),incIOld=sum(oldI),tot=inc+incI,totOld=incOld+incIOld,med=sc?inc/sc:0,medOld=scOld?incOld/scOld:0;
+  const curT=cur.map((v,i)=>r2(v+curI[i])),oldT=old.map((v,i)=>r2(v+oldI[i]));
   const da=new Date();da.setDate(da.getDate()-(p==='Settimana'?7:p==='Mese'?30:365));
   const ord=S.ordini.filter(o=>o.ts>=da.getTime()),rp={};ord.forEach(o=>{const r=o.rapp||'—';rp[r]=rp[r]||{o:0,v:0};rp[r].o++;rp[r].v+=totOrd(o)});
   const dd=(a,b)=>b>0?dl(a/b-1):'';
-  return `<h2>Andamento</h2><p class="sub">Dati veri delle vendite${S.dal?' dal '+new Date(S.dal).toLocaleDateString('it-IT'):''}. Il confronto è con il periodo prima.</p>
+  return `<h2>Andamento</h2><p class="sub">Dati veri delle vendite${S.dal?' dal '+new Date(S.dal).toLocaleDateString('it-IT'):''}: cassa e incassi ingrosso. Il confronto è con il periodo prima.</p>
   ${periodi(p)}
   <div class="tiles" style="margin-top:12px">
-    <div class="tile"><span>Incasso</span><b class="num">${euro(inc)}</b>${dd(inc,incOld)}</div>
+    <div class="tile"><span>Incasso totale</span><b class="num">${euro(tot)}</b>${dd(tot,totOld)}</div>
+    <div class="tile"><span>Incasso cassa (dettaglio)</span><b class="num">${euro(inc)}</b>${dd(inc,incOld)}</div>
+    <div class="tile"><span>Incasso ingrosso</span><b class="num">${euro(incI)}</b>${dd(incI,incIOld)}</div>
     <div class="tile"><span>Scontrini</span><b class="num">${sc}</b>${dd(sc,scOld)}</div>
     <div class="tile"><span>Scontrino medio</span><b class="num">${euro(med)}</b>${dd(med,medOld)}</div>
-    <div class="tile"><span>Crediti da incassare</span><b class="num">${euro(credTot)}</b></div>
+    <div class="tile"><span>Crediti da incassare</span><b class="num">${euro(totCred('ingrosso')+totCred('dettaglio'))}</b><span>Ingrosso ${euro(totCred('ingrosso'))} · Dettaglio ${euro(totCred('dettaglio'))}</span></div>
   </div>
-  <div class="sec"><h3>Incasso ${p==='Anno'?'mese per mese':'giorno per giorno'}</h3>${inc||incOld?lineChart('ch'+p,lab,[{n:'Questo periodo',v:cur,c:'var(--accent)',area:true},{n:'Periodo prima',v:old,c:'var(--muted)',dash:true}],{axis:v=>Math.round(v)+'',tip:v=>euro(v),label:l=>l}):'<p class="note">Si riempie da solo con le vendite dei prossimi giorni.</p>'}</div>
+  <div class="sec"><h3>Incasso ${p==='Anno'?'mese per mese':'giorno per giorno'}</h3>${tot||totOld?lineChart('ch'+p,lab,[{n:'Questo periodo',v:curT,c:'var(--accent)',area:true},{n:'Periodo prima',v:oldT,c:'var(--muted)',dash:true}],{axis:v=>Math.round(v)+'',tip:v=>euro(v),label:l=>l}):'<p class="note">Si riempie da solo con le vendite dei prossimi giorni.</p>'}</div>
+  <div class="sec"><h3>Marginalità</h3><div class="card" style="background:var(--warn-soft);border-color:var(--warn-soft)"><b>In sospeso</b><p class="muted" style="margin:6px 0 0">Si calcola dai prezzi di acquisto del listino fornitori. Il margine del giorno si vede nella scheda "Oggi".</p></div><button class="ghost" id="vaiForn" style="width:100%;margin-top:10px">Listino fornitori →</button></div>
   <div class="sec"><h3>Rappresentanti</h3><p class="why">Ordini arrivati dal tablet nel periodo.</p>${tab(Object.keys(rp).map(r=>[r,rp[r].o,euro(rp[r].v)]),['Rappresentante','Ordini','Venduto'])}</div>
   ${secDemo()}`;
 }
-function vAndamento(){
-  const p=S.periodo||'Oggi';if(p==='Oggi')return vOggi();if(S.reale)return vAndamentoReale(p);const k=PER[p].k,{cur,old}=serie(p);
-  const inc=cur.reduce((a,b)=>a+b,0),incOld=old.reduce((a,b)=>a+b,0);
-  const scontr=Math.round(inc/15.2),med=inc/scontr,medOld=incOld/Math.round(incOld/15.8);
-  const credTot=S.crediti.reduce((s,c)=>s+Math.max(0,saldo(c)),0);
-  const costo=id=>FORN[id]?analisiForn(+id).best.ult:P(id).prezzo*.62;
-  const vend=[/COCA COLA/,/ACQUA/,/BARILLA/,/CAFF/,/NUTELLA/,/BIRRA/,/LATTE/,/BISCOTT/,/PATATIN|CHIPS/,/TONNO/,/OLIO/,/DETERS|DIXAN/].map((re,i)=>P(trova(re))).filter((p,i,a)=>p&&a.indexOf(p)===i).map((pr,i)=>({...pr,q:Math.round([38,34,26,22,14,19,17,12,9,8,5,3][i]*k)}));
-  const marg=vend.map(v=>({...v,m:(v.prezzo-costo(v.id))/v.prezzo,eur:(v.prezzo-costo(v.id))*v.q}));
-  const margTot=marg.reduce((s,v)=>s+v.eur,0),margPct=margTot/vend.reduce((s,v)=>s+v.prezzo*v.q,0);
-  const top=[...vend].sort((a,b)=>b.q-a.q).slice(0,5),flop=[...vend].sort((a,b)=>a.q-b.q).slice(0,3);
-  const cop=vend.map(v=>({...v,gg:v.q?Math.round(v.qta/(v.q/(k*7))):999})).sort((a,b)=>b.gg-a.gg);
-  const reps=[{n:'Gino',v:10370*k/4.3,o:Math.round(67*k/4.3)}];
-  const sel=FORN[S.fornSel]?S.fornSel:+Object.keys(FORN)[0],A=analisiForn(sel);
-  const rispTot=Object.keys(FORN).reduce((s,id)=>s+analisiForn(+id).risp,0);
-  return `<h2>Andamento</h2><p class="sub">Confronto con il periodo prima. Dati di esempio finché non si accumulano vendite vere.</p>
-  ${periodi(p)}
-  <div class="tiles" style="margin-top:12px">
-    <div class="tile"><span>Incasso</span><b class="num">${euro(inc)}</b>${dl(inc/incOld-1)}</div>
-    <div class="tile"><span>Scontrino medio</span><b class="num">${euro(med)}</b>${dl(med/medOld-1)}</div>
-    <div class="tile"><span>Margine lordo</span><b class="num">${(margPct*100).toFixed(1).replace('.',',')}%</b>${dl(.021)}</div>
-    <div class="tile"><span>Crediti da incassare</span><b class="num">${euro(credTot)}</b>${dl(-.08,true)}</div>
-  </div>
-
-${secForn()}
-
-  <div class="sec"><h3>Più venduti</h3><p class="why">Pezzi venduti nel periodo.</p>${tab(top.map(v=>[v.nome,v.q+' pz',euro(v.q*v.prezzo)]),['Prodotto','Pezzi','Incasso'])}
-    <h3 style="margin-top:16px">Meno venduti</h3><p class="why">Da spingere con un'offerta o da ordinare meno.</p>${tab(flop.map(v=>[v.nome,v.q+' pz',euro(v.q*v.prezzo)]),['Prodotto','Pezzi','Incasso'])}</div>
-
-  <div class="sec"><h3>Margine per prodotto</h3><p class="why">Prezzo di vendita meno il costo del fornitore più conveniente.</p>
-    <table class="mini-t"><thead><tr><th>Prodotto</th><th class="r">Margine</th><th class="r">Guadagno</th></tr></thead><tbody>${marg.sort((a,b)=>b.eur-a.eur).slice(0,6).map(v=>`<tr><td>${v.nome}</td><td class="r num">${(v.m*100).toFixed(0)}%</td><td class="r num">${euro(v.eur)}</td></tr>`).join('')}</tbody></table></div>
-
-  ${S.magOn?`<div class="sec"><h3>Rotazione del magazzino</h3><p class="why">Per quanti giorni basta la merce che hai, al ritmo di vendita attuale.</p>
-    ${cop.slice(0,5).map(v=>`<div class="sup-row"><span>${v.nome}</span><span class="num">${v.gg>=999?'—':v.gg+' gg'}</span>${v.gg>60?'<span class="pill low">Fermo</span>':v.gg<7?'<span class="pill out">Da riordinare</span>':'<span class="pill ok">Ok</span>'}</div>`).join('')}</div>`:''}
-
-  <div class="sec"><h3>Rappresentanti</h3><p class="why">Venduto e numero di ordini nel periodo.</p>${tab(reps.map(r=>[r.n,r.o,euro(r.v)]),['Rappresentante','Ordini','Venduto'])}
-    <p class="note" style="margin-top:10px"><b>Clienti in calo:</b> Gelateria Ionio ordina il 40% in meno del solito, Market Da Pino non ordina da 3 settimane.</p></div>
-
-  <div class="sec"><h3>Offerte WhatsApp</h3><p class="why">Clienti tornati in negozio entro 7 giorni da un'offerta.</p>
-    <div class="tiles"><div class="tile"><span>Clienti tornati</span><b class="num">38 su 112</b><span class="delta up">34%</span></div><div class="tile"><span>Incasso dalle offerte</span><b class="num">${euro(1240*k/4.3)}</b>${dl(.15)}</div></div></div>
-
-${secDemo()}`;
-}
+function vAndamento(){const p=S.periodo||'Oggi';return p==='Oggi'?vOggi():vAndamentoReale(p)}
 function bindAndamento(){
   document.querySelectorAll('[data-per]').forEach(b=>b.onclick=()=>{S.periodo=b.dataset.per;render()});
-  document.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{S.fornSel=+b.dataset.fs;const y=scrollY;render();scrollTo(0,y)});
-  $('#vaiTablet').onclick=()=>cambiaModalita('T');
-  if($('#ripristina'))$('#ripristina').onclick=()=>{S.modal='ripristino';render()};
-  if($('#inizia'))$('#inizia').onclick=()=>{S.modal='reale';render()};
+  const vt=$('#vaiTablet');if(vt)vt.onclick=()=>cambiaModalita('T');
+  const vf=$('#vaiForn');if(vf)vf.onclick=()=>{S.view='fornitori';render();scrollTo(0,0)};
+  const gi=document.querySelector('[data-go-ing]');if(gi)gi.onclick=()=>{S.view='ingrosso';render();scrollTo(0,0)};
   aggiornaSync();
 }
 
-const V={andamento:[vAndamento,bindAndamento],cassa:[vCassa,bindCassa],magazzino:[vMagazzino,bindMagazzino],crediti:[vCrediti,bindCrediti],clienti:[vClienti,bindClienti],ordini:[vOrdini,bindOrdini],documenti:[vDocumenti,bindDocumenti],sconti:[vSconti,bindSconti],listino:[vListino,bindListino]};
+/* ---------- LISTINO FORNITORI (prezzi di acquisto, servono per la marginalità) ---------- */
+function vFornitori(){
+  const L=(S.acq||[]).map((a,i)=>({...a,i})),forn=[...new Set(L.map(a=>a.forn))].sort((a,b)=>a.localeCompare(b));
+  return `<div class="row"><button class="sm ghost" id="fnBack">← Andamento</button></div>
+  <h2>Listino fornitori</h2><p class="sub">Prezzi di acquisto dei prodotti, IVA esclusa e per pezzo. Servono a calcolare la marginalità, che resta in sospeso finché non ci sono.</p>
+  <button class="primary" id="fnNuovo" style="width:100%">+ Aggiungi prodotto al listino fornitore</button>
+  ${forn.length?forn.map(f=>`<div class="label">${esc(f)}</div><div class="card">${L.filter(a=>a.forn===f).map(a=>`<div class="mov"><span>${esc(a.nome)}${a.prodId?'':' <span class="pill low">non a listino</span>'}</span><span class="num">${euro(a.costo)}</span><span class="muted">${esc(a.data||'')}</span><button class="sm ghost" data-fne="${a.i}" style="justify-self:end">Modifica</button></div>`).join('')}</div>`).join(''):'<p class="note" style="margin-top:12px">Nessun prezzo di acquisto inserito. Quando Daniel manda il listino dei fornitori si inserisce qui; può aggiungere i prodotti anche lui.</p>'}`;
+}
+function bindFornitori(){
+  $('#fnBack').onclick=()=>{S.view='andamento';render();scrollTo(0,0)};
+  $('#fnNuovo').onclick=()=>{S.af={i:-1,forn:'',nome:'',prodId:null,costo:''};S.modal='acq';render()};
+  document.querySelectorAll('[data-fne]').forEach(b=>b.onclick=()=>{const a=S.acq[+b.dataset.fne];S.af={i:+b.dataset.fne,forn:a.forn,nome:a.nome,prodId:a.prodId||null,costo:String(a.costo).replace('.',',')};S.modal='acq';render()});
+}
+function vAcqModal(){
+  const f=S.af,fl=[...new Set((S.acq||[]).map(a=>a.forn))],e=v=>String(v==null?'':v).replace(/"/g,'&quot;');
+  return `<div class="row"><h2>${f.i>=0?'Modifica prezzo di acquisto':'Nuovo prezzo di acquisto'}</h2><button class="sm ghost" data-close>Chiudi</button></div>
+  <div class="stack" style="margin-top:10px">
+    <input id="acF" list="acFL" placeholder="Fornitore (es. Ionio Distribuzione)" value="${e(f.forn)}" autocomplete="off"><datalist id="acFL">${fl.map(x=>`<option value="${e(x)}">`).join('')}</datalist>
+    <input id="acQ" placeholder="Cerca nel listino o scrivi il nome del prodotto" value="${e(f.nome)}" autocomplete="off">
+    <div id="acSel" class="muted" style="font-size:13px">${f.prodId?'✓ Collegato al prodotto del listino':'Se non scegli un prodotto qui sotto resta come nome libero'}</div>
+    <div class="list" id="acRes" style="max-height:30vh;overflow:auto"></div>
+    <input id="acC" class="num" inputmode="decimal" placeholder="Prezzo di acquisto € (IVA esclusa, per pezzo)" value="${e(f.costo)}">
+    <button class="primary" id="acOk">Salva</button>${f.i>=0?'<button class="ghost" id="acDel" style="color:var(--bad)">Elimina</button>':''}
+  </div>`;
+}
+function bindAcqModal(){
+  const f=S.af;
+  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{S.modal=null;render()});
+  $('#mback').onclick=ev=>{if(ev.target.id==='mback'){S.modal=null;render()}};
+  const ren=()=>{const q=$('#acQ').value.trim();$('#acRes').innerHTML=q.length>1?cerca(S.prodotti,q).slice(0,8).map(p=>`<button class="it" data-acp="${p.id}" style="width:100%;text-align:left;border:0;background:none"><span class="grow"><b>${esc(p.nome)}</b></span><span class="num muted">${euro(p.prezzo)}</span></button>`).join(''):'';
+    document.querySelectorAll('[data-acp]').forEach(b=>b.onclick=()=>{const p=P(+b.dataset.acp);f.prodId=p.id;f.nome=p.nome;$('#acQ').value=p.nome;$('#acSel').textContent='✓ Collegato al prodotto del listino';$('#acRes').innerHTML=''})};
+  $('#acQ').oninput=()=>{f.prodId=null;$('#acSel').textContent='Se non scegli un prodotto qui sotto resta come nome libero';ren()};ren();
+  $('#acOk').onclick=()=>{const forn=$('#acF').value.trim(),nome=$('#acQ').value.trim(),costo=parseFloat($('#acC').value.replace(/\./g,'').replace(',','.'));
+    if(!forn){toast('Scrivi il fornitore');return}if(!nome){toast('Scrivi o scegli il prodotto');return}if(!(costo>0)){toast('Scrivi un prezzo di acquisto valido');return}
+    const a={id:f.i>=0?S.acq[f.i].id:Date.now(),forn,nome,prodId:f.prodId||null,costo:Math.round(costo*10000)/10000,data:dataBreve(new Date())};
+    if(f.i>=0)S.acq[f.i]=a;else S.acq.push(a);S.modal=null;render();toast('Prezzo di acquisto salvato')};
+  const d=$('#acDel');if(d)d.onclick=()=>{if(!confirm('Eliminare questo prezzo di acquisto?'))return;S.acq.splice(f.i,1);S.modal=null;render()};
+}
+
+const V={ingrosso:[vIngrosso,bindIngrosso],fornitori:[vFornitori,bindFornitori],andamento:[vAndamento,bindAndamento],cassa:[vCassa,bindCassa],magazzino:[vMagazzino,bindMagazzino],crediti:[vCrediti,bindCrediti],clienti:[vClienti,bindClienti],ordini:[vOrdini,bindOrdini],documenti:[vDocumenti,bindDocumenti],sconti:[vSconti,bindSconti],listino:[vListino,bindListino]};
 function render(){
   $('#view').innerHTML=V[S.view][0]();V[S.view][1]();
   document.querySelectorAll('.sheet-back').forEach(e=>e.remove());
@@ -2207,6 +2243,7 @@ const A=id=>AID.get(id);
 const RAPP=[{nome:'Gino',zona:'Rappresentante Dolce Caffè',pin:'1234'}];
 const S={rapp:null,scelto:0,pin:'',cliente:0,cat:'Tutti',q:{},modal:null,n:48};
 function aggiornaDaStato(st){
+  st=puliziaStato(st);
   ART=conPromo(conMagazzino(st.mag||{},!!st.reale,st.art),st.promo).map(p=>({...p,lordo:p.prezzo,pienoN:p.pieno?Math.round(p.pieno/(1+aliq(p)/100)*10000)/10000:0,prezzo:netto(p),iva:aliq(p),disp:st.magOn?p.qta:Infinity,sub:'',um:'pz'}));AID=new Map(ART.map(a=>[a.id,a]));
   {const an=uniscAnag(st.anag,st.anagDel);const sel=CLIENTI[S.cliente]&&CLIENTI[S.cliente].nome;CLIENTI.length=0;an.forEach(a=>CLIENTI.push({nome:a.rs,citta:a.com||'',piva:a.piva||'',pag:(a.cod?'Cod. '+a.cod:'')+(+a.sc?' · sconto '+a.sc+'%':''),cod:a.cod||'',sc:+a.sc||0,debito:0}));const i=CLIENTI.findIndex(c=>c.nome===sel);S.cliente=i>=0?i:0}
   CLIENTI.forEach(c=>{const cr=(st.crediti||[]).find(x=>x.nome===c.nome);c.debito=cr?Math.max(0,Math.round(saldoDi(cr)*100)/100):0});
@@ -2354,7 +2391,7 @@ let ST,PRODOTTI=[],PID=new Map();
 const P=id=>PID.get(id);
 function cassaNuova(prec){return {g:oggiISO(),fondo:prec?prec.fondo:0,contanti:0,carta:0,ticket:0,credito:0,prelievi:0,versamenti:0,scontrini:0,annulli:0,resi:0,docN:prec&&prec.docN||1,storico:[],punti:prec&&prec.punti||{}}}
 function carica(st){
-  ST=clone(st);
+  ST=puliziaStato(clone(st));
   if(ST.reale&&ST.giorno&&ST.giorno!==oggiISO()&&(ST.incassoOggi||ST.scontrini)){ST.storia=ST.storia||{};if(!ST.storia[ST.giorno])ST.storia[ST.giorno]={i:Math.round((ST.incassoOggi||0)*100)/100,s:ST.scontrini||0}}
   if(ST.giorno!==oggiISO()){ST.giorno=oggiISO();ST.incassoOggi=0;ST.scontrini=0;ST.contanti=0;ST.carte=0;ST.oggi=null}
   if(!ST.oggi||ST.oggi.g!==ST.giorno)ST.oggi={g:ST.giorno,ore:{},vend:{},rep:{},cred:0};
@@ -2549,7 +2586,7 @@ function modal(){
   if(m.pay==='carta')h=`<div class="posbox"><div class="term"><span class="num">${nf(tot)}</span></div><h3>Pagamento sul POS</h3><p class="sub">Batti <b class="num">${euro(tot)}</b> sul POS. Quando la carta è accettata, conferma qui.</p></div><div class="mrow"><button data-x>Annulla</button><button class="go" id="ok">Pagamento riuscito</button></div>`;
   if(m.pay==='misto')h=`<h3>Pagamento misto</h3><p class="sub">Totale ${euro(tot)}: dividi tra contanti e carta.</p><div class="split"><label>Contanti<input id="mC" class="num" inputmode="decimal" value="${nf(Math.round(tot/2*100)/100)}"></label><label>Carta / POS<input id="mP" class="num" inputmode="decimal" value="${nf(tot-Math.round(tot/2*100)/100)}" readonly></label></div><div class="mrow"><button data-x>Indietro</button><button class="go" id="ok">Conferma vendita</button></div>`;
   if(m.pay==='ticket')h=`<h3>Ticket / buoni pasto</h3><p class="sub">Totale ${euro(tot)}</p><div class="split"><label>Numero di buoni<input id="tN" class="num" type="number" min="1" value="1"></label><label>Valore del buono €<input id="tV" class="num" inputmode="decimal" value="8,00"></label></div><p class="sub" id="tR" style="margin-top:12px"></p><div class="mrow"><button data-x>Indietro</button><button class="go" id="ok">Conferma vendita</button></div>`;
-  if(m.pay==='credito')h=`<h3>Scontrino a credito</h3><p class="sub">${euro(tot)} non riscossi: vanno sul conto del cliente nei Crediti del gestionale.</p><div class="list">${crediti.map((x,i)=>`<button class="it" style="width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0" data-cl="${i}"><span><b>${x.nome}</b></span><span class="pill bad num">deve ${euro(saldo(x))}</span><span>›</span></button>`).join('')||'<p class="sub">Nessun cliente a credito: aggiungilo dal gestionale, sezione Crediti.</p>'}</div><div class="mrow"><button data-x>Indietro</button></div>`;
+  if(m.pay==='credito')h=`<h3>Scontrino a credito</h3><p class="sub">${euro(tot)} non riscossi: vanno sul conto del cliente nei Crediti del gestionale.</p><div class="list">${crediti.map((x,i)=>({x,i})).filter(o=>tipoCred(o.x)==='dettaglio').map(({x,i})=>`<button class="it" style="width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0" data-cl="${i}"><span><b>${x.nome}</b></span><span class="pill bad num">deve ${euro(saldo(x))}</span><span>›</span></button>`).join('')||'<p class="sub">Nessun cliente a credito: aggiungilo dal gestionale, sezione Crediti.</p>'}</div><div class="mrow"><button data-x>Indietro</button></div>`;
   if(m.pay==='nonfisc')h=`<h3>Ricevuta non fiscale</h3><p class="sub">Per merce in conto o da fatturare dopo. L'incasso va comunque nel gestionale.</p><div class="mrow"><button data-x>Indietro</button><button class="dark" id="ok">Conferma</button></div>`;
   if(m.doc){h=`<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:220px">${m.rivedi?'<span class="pill gr">Scontrino già registrato</span>':'<span class="pill ok">Registrata nel gestionale</span>'}<h3 style="margin-top:10px">${m.doc.tipo?m.doc.tipo.toLowerCase().replace(/^./,x=>x.toUpperCase()):'Vendita registrata'}</h3><p class="sub">Incasso, crediti e Andamento di oggi sono già aggiornati.</p>${!m.rivedi&&!m.doc.tipo?(window.__ponte&&window.__ponte.fiscale?'<p class="sub" style="color:var(--accent);font-weight:700">Scontrino fiscale inviato al registratore.</p>':'<p class="sub" style="color:var(--warn);font-weight:700">Il registratore non è collegato: batti lo scontrino fiscale sul registratore.</p>'):''}${m.doc.resto?`<div class="resto"><span><b style="font-size:15px;color:var(--ink);font-family:var(--font)">Resto da dare</b></span><b>${euro(m.doc.resto)}</b></div>`:''}</div>${docHtml(m.doc)}</div><div class="mrow"><button class="go" data-x>${m.rivedi?'Chiudi':'Nuovo scontrino'}</button></div>`;wide=true}
   if(m==='ricart'||m.ric!==undefined)h=`<h3>Ricerca articolo</h3><p class="sub">Scrivi parte del nome o del codice, poi tocca l'articolo.</p><input id="rq" value="${(m.ric||'').replace(/"/g,'&quot;')}" placeholder="Es. caffè"><div class="list" id="rlist" style="margin-top:8px"></div><div class="mrow"><button data-x>Chiudi</button></div>`;
@@ -2586,8 +2623,8 @@ function modal(){
       <div class="scf-help" id="scHelpT" ${m.aiuto?'':'hidden'}><b>Come si usa:</b> scrivi quanto ti dà il cliente (le cifre vanno in centesimi, oppure usa la virgola) o tocca banconote e monete: si sommano nei CONTANTI. <b>CONT</b> incassa in contanti e mostra il resto (senza importo incassa il totale esatto). <b>CARTE CRED</b> incassa con carta (se hai scritto dei contanti, il resto va in carta). <b>TICKET / ASSEGNO</b> incassa con i buoni (il resto in contanti). <b>ANN</b> torna indietro. <b>C</b> azzera.</div>
     </div></div>`}
   if(m==='crediti'||m.cred!==undefined){
-    const tc=crediti.reduce((a,x)=>a+Math.max(0,saldo(x)),0);
-    if(m.cred===undefined){const lst=crediti.map((x,i)=>({x,i,s:saldo(x)})).sort((a,b)=>b.s-a.s);
+    const tc=crediti.filter(x=>tipoCred(x)==='dettaglio').reduce((a,x)=>a+Math.max(0,saldo(x)),0);
+    if(m.cred===undefined){const lst=crediti.map((x,i)=>({x,i,s:saldo(x)})).filter(o=>tipoCred(o.x)==='dettaglio').sort((a,b)=>b.s-a.s);
       h=`<h3>Crediti</h3><p class="sub">Da incassare in totale: <b class="num">${euro(tc)}</b>. Tocca un cliente per incassare o aggiungere una spesa.</p><input id="crQ" placeholder="Cerca cliente" style="margin-bottom:8px"><div class="list" id="crList" style="max-height:44vh;overflow:auto">${lst.map(({x,i,s:sd})=>`<button class="it" style="width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0" data-cr="${i}" data-n="${hx(x.nome.toLowerCase())}"><span><b>${hx(x.nome)}</b></span><span class="pill ${sd>0.005?'bad':'gr'} num">${sd>0.005?'deve '+euro(sd):'a posto'}</span><span>›</span></button>`).join('')||'<p class="sub">Nessun cliente a credito.</p>'}</div>
       <div class="crrow"><input id="crNew" placeholder="Nuovo cliente a credito (nome)"><button id="crAdd">Aggiungi</button></div><div class="mrow"><button data-x>Chiudi</button></div>`}
     else{const x=crediti[m.cred];if(!x){S.modal='crediti';modal();return}const sd=saldo(x);
@@ -2630,7 +2667,7 @@ function modal(){
   if(m==='crediti'){$('#crQ').oninput=e=>{const q=e.target.value.toLowerCase();d.querySelectorAll('[data-cr]').forEach(b=>b.hidden=!b.dataset.n.includes(q))};
     d.querySelectorAll('[data-cr]').forEach(b=>b.onclick=()=>{S.modal={cred:+b.dataset.cr};modal()});
     $('#crAdd').onclick=()=>{const n=$('#crNew').value.trim();if(!n){toast('Scrivi il nome del cliente');return}if(!ST.crediti)ST.crediti=[];
-      ST.crediti.push({id:Date.now(),nome:n,tel:'',dal:isoGiorno(new Date()),mov:[],prom:{on:true,freq:'Ogni settimana',giorno:0,ora:'09:00',wa:false}});salva();S.modal={cred:ST.crediti.length-1};modal();toast(n+' aggiunto ai crediti')}}
+      ST.crediti.push({id:Date.now(),nome:n,tipo:'dettaglio',tel:'',dal:isoGiorno(new Date()),mov:[],prom:{on:true,freq:'Ogni settimana',giorno:0,ora:'09:00',wa:false}});salva();S.modal={cred:ST.crediti.length-1};modal();toast(n+' aggiunto ai crediti')}}
   if(m.cred!==undefined&&crediti[m.cred]){const x=crediti[m.cred];
     d.querySelector('[data-cb]').onclick=()=>{S.modal='crediti';modal()};
     const imp=()=>parseFloat(($('#crImp').value||'').replace(/\./g,'').replace(',','.'));
