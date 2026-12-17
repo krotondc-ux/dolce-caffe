@@ -436,8 +436,25 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .scf-t{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin:2px 0 6px}
 .scf-money{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .scf-money button{min-height:46px;font-family:var(--mono);font-size:16px;font-weight:700;border-radius:10px}
-.scf-money.b button{background:#E8F3EC;border-color:#CFE5D6}
-.scf-money.m button{border-radius:50px}
+.scf-money.b{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bn{position:relative;min-height:58px!important;border-radius:6px!important;color:#fff;border:2px solid rgba(0,0,0,.25)!important;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:space-between;padding:0 10px!important}
+.bn b{font-size:24px;font-family:var(--mono)}
+.bn small{font-size:12px;font-weight:800;opacity:.9}
+.bn::before{content:"";position:absolute;left:34%;top:12%;width:32%;height:76%;border-radius:50% 50% 0 0/60% 60% 0 0;border:3px solid rgba(255,255,255,.35);border-bottom:0}
+.bn::after{content:"€";position:absolute;right:8px;bottom:-6px;font-size:34px;font-weight:900;opacity:.18}
+.bn5{background:linear-gradient(135deg,#9aa3a8,#c9cfd2);color:#222;text-shadow:none}
+.bn10{background:linear-gradient(135deg,#c0392b,#e8756a)}
+.bn20{background:linear-gradient(135deg,#2b6cb0,#69a4dd)}
+.bn50{background:linear-gradient(135deg,#d9731c,#f4a65a)}
+.bn100{background:linear-gradient(135deg,#2e8b57,#6cc08f)}
+.bn200{background:linear-gradient(135deg,#a8892a,#d8c46a)}
+.bn500{background:linear-gradient(135deg,#6b3f93,#a679c9)}
+.scf-money.m{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cn{aspect-ratio:1;min-height:0!important;border-radius:50%!important;font-size:15px!important;font-weight:800;display:grid;place-items:center;padding:0!important;border:3px solid rgba(0,0,0,.28)!important;color:#3a2a10;box-shadow:inset 0 0 0 3px rgba(255,255,255,.35),0 2px 3px rgba(0,0,0,.2);text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.cn.g{background:radial-gradient(circle at 35% 30%,#fff3b0,#d9b441 70%)}
+.cn.r{background:radial-gradient(circle at 35% 30%,#f2b48a,#b8643a 70%);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.4)}
+.cn.bi{background:radial-gradient(circle,#d9b441 0 52%,#d8dde0 54%);}
+.cn.bi2{background:radial-gradient(circle,#d8dde0 0 52%,#d9b441 54%);}
 .scf-opt{display:flex;flex-direction:column;gap:8px;margin-top:6px;font-size:13px;font-weight:700}
 .scf-opt label{display:flex;gap:8px;align-items:center}
 .scf-opt input{width:20px;height:20px}
@@ -2555,8 +2572,8 @@ function modal(){
       <div class="scf-pad">${['7','8','9','4','5','6','1','2','3',',','0','C'].map(k=>`<button data-sk="${k}" class="${k==='C'?'danger':''}">${k}</button>`).join('')}</div>
       <div class="scf-act"><button data-sa="ticket">TICKET / ASSEGNO</button><button data-sa="carta">CARTE CRED</button><button class="danger" data-sa="ann">ANN</button><button class="go" data-sa="cont">CONT</button></div>
     </div><div>
-      <div class="scf-t">BANCONOTE</div><div class="scf-money b">${bn.map(v=>`<button data-sm="${v}">${v}</button>`).join('')}</div>
-      <div class="scf-t">MONETE</div><div class="scf-money m">${mo.map(v=>`<button data-sm="${v}">${v>=1?v+'€':nf(v)}</button>`).join('')}</div>
+      <div class="scf-t">BANCONOTE</div><div class="scf-money b">${bn.map(v=>`<button data-sm="${v}" class="bn bn${v}"><b>${v}</b><small>EURO</small></button>`).join('')}</div>
+      <div class="scf-t">MONETE</div><div class="scf-money m">${mo.map(v=>`<button data-sm="${v}" class="cn ${v===2?'bi2':v===1?'bi':v>=.1?'g':'r'}">${v>=1?v+'€':String(Math.round(v*100))}</button>`).join('')}</div>
       <div class="scf-opt"><label><input type="checkbox" id="scStp" ${m.stp?'checked':''}> NO STP (non stampare lo scontrino)</label><label><input type="checkbox" id="scCass" ${m.cass?'checked':''}> NO CASSETTO (non aprire il cassetto)</label><label><input type="checkbox" id="scRic" ${m.rc?'checked':''}> SCONTO RICALCOLO SU SUBT</label></div>
       <button id="scHelp" class="go" style="margin-top:10px;width:44px;height:44px;border-radius:50px;font-weight:800;font-size:20px;background:#1baf7a;border-color:#1baf7a">?</button>
       <div class="scf-help" id="scHelpT" ${m.aiuto?'':'hidden'}><b>Come si usa:</b> scrivi quanto ti dà il cliente (le cifre vanno in centesimi, oppure usa la virgola) o tocca banconote e monete: si sommano nei CONTANTI. <b>CONT</b> incassa in contanti e mostra il resto (senza importo incassa il totale esatto). <b>CARTE CRED</b> incassa con carta (se hai scritto dei contanti, il resto va in carta). <b>TICKET / ASSEGNO</b> incassa con i buoni (il resto in contanti). <b>ANN</b> torna indietro. <b>C</b> azzera.</div>
