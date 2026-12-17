@@ -438,6 +438,12 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .scf-money button{min-height:46px;font-family:var(--mono);font-size:16px;font-weight:700;border-radius:10px}
 .scf-money.b{grid-template-columns:repeat(2,minmax(0,1fr))}
 .bn{position:relative;min-height:58px!important;border-radius:6px!important;color:#fff;border:2px solid rgba(0,0,0,.25)!important;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:space-between;padding:0 10px!important}
+.bn img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.bn b,.bn small{position:relative;z-index:2;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:0 6px;text-shadow:none}
+.bn::before,.bn::after{display:none}
+.cn img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1}
+.cn span{position:relative;z-index:2;background:rgba(0,0,0,.55);color:#fff;border-radius:8px;padding:0 4px;font-size:12px;text-shadow:none}
+.cn{position:relative;overflow:hidden}
 .bn b{font-size:24px;font-family:var(--mono)}
 .bn small{font-size:12px;font-weight:800;opacity:.9}
 .bn::before{content:"";position:absolute;left:34%;top:12%;width:32%;height:76%;border-radius:50% 50% 0 0/60% 60% 0 0;border:3px solid rgba(255,255,255,.35);border-bottom:0}
@@ -2572,8 +2578,8 @@ function modal(){
       <div class="scf-pad">${['7','8','9','4','5','6','1','2','3',',','0','C'].map(k=>`<button data-sk="${k}" class="${k==='C'?'danger':''}">${k}</button>`).join('')}</div>
       <div class="scf-act"><button data-sa="ticket">TICKET / ASSEGNO</button><button data-sa="carta">CARTE CRED</button><button class="danger" data-sa="ann">ANN</button><button class="go" data-sa="cont">CONT</button></div>
     </div><div>
-      <div class="scf-t">BANCONOTE</div><div class="scf-money b">${bn.map(v=>`<button data-sm="${v}" class="bn bn${v}"><b>${v}</b><small>EURO</small></button>`).join('')}</div>
-      <div class="scf-t">MONETE</div><div class="scf-money m">${mo.map(v=>`<button data-sm="${v}" class="cn ${v===2?'bi2':v===1?'bi':v>=.1?'g':'r'}">${v>=1?v+'€':String(Math.round(v*100))}</button>`).join('')}</div>
+      <div class="scf-t">BANCONOTE</div><div class="scf-money b">${bn.map(v=>`<button data-sm="${v}" class="bn bn${v}"><img alt="" loading="lazy" src="https://commons.wikimedia.org/wiki/Special:FilePath/EUR_${v}_obverse_(2002_issue).jpg?width=260" onerror="this.remove()"><b>${v}</b><small>EURO</small></button>`).join('')}</div>
+      <div class="scf-t">MONETE</div><div class="scf-money m">${mo.map(v=>{const f={2:'euro2-newdesign',1:'euro1-newdesign',.5:'cent50-newdesign',.2:'cent20-newdesign',.1:'cent10-newdesign',.05:'cent5',.02:'cent2',.01:'cent1'}[v],it={2:'W8a_sp2N',1:'VrYhnOeO',.5:'tQZVJx8z',.2:'RgRlI9cj',.1:'j1MDf1QD',.05:'CzXXTRYP',.02:'isubY8qE',.01:'7TuUsxZZ'}[v],ym={2:'W8a_sp2N'}[v];return `<button data-sm="${v}" class="cn ${v===2?'bi2':v===1?'bi':v>=.1?'g':'r'}"><img alt="" loading="lazy" src="https://economy-finance.ec.europa.eu/sites/default/files/styles/oe_theme_medium_no_crop/public/2017-01/common_side_${f}.png?itok=${it}" onerror="this.remove()"><span>${v>=1?v+'€':String(Math.round(v*100))}</span></button>`}).join('')}</div>
       <div class="scf-opt"><label><input type="checkbox" id="scStp" ${m.stp?'checked':''}> NO STP (non stampare lo scontrino)</label><label><input type="checkbox" id="scCass" ${m.cass?'checked':''}> NO CASSETTO (non aprire il cassetto)</label><label><input type="checkbox" id="scRic" ${m.rc?'checked':''}> SCONTO RICALCOLO SU SUBT</label></div>
       <button id="scHelp" class="go" style="margin-top:10px;width:44px;height:44px;border-radius:50px;font-weight:800;font-size:20px;background:#1baf7a;border-color:#1baf7a">?</button>
       <div class="scf-help" id="scHelpT" ${m.aiuto?'':'hidden'}><b>Come si usa:</b> scrivi quanto ti dà il cliente (le cifre vanno in centesimi, oppure usa la virgola) o tocca banconote e monete: si sommano nei CONTANTI. <b>CONT</b> incassa in contanti e mostra il resto (senza importo incassa il totale esatto). <b>CARTE CRED</b> incassa con carta (se hai scritto dei contanti, il resto va in carta). <b>TICKET / ASSEGNO</b> incassa con i buoni (il resto in contanti). <b>ANN</b> torna indietro. <b>C</b> azzera.</div>
