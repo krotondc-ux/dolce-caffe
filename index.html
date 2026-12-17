@@ -1276,29 +1276,35 @@ function testoGemini(j){
   let txt=parts.filter(p=>!p.thought).map(p=>p.text||'').join('').trim();if(!txt)throw {code:'vuoto'};
   txt=txt.replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'').trim();
   try{return JSON.parse(txt)}catch(e){throw {code:'parse'}}}
-async function chiediGemini(parts,ms){
-  ms=ms||35000;
+async function chiediGemini(parts,ms,pas){
+  ms=ms||30000;pas=pas||function(){};
   const key=LS.get('dc.gemini');if(!key)throw {code:'no_key'};
-  let ultimo=null,lista=await modelliGemini(key),rinfrescato=false;
+  const t0=Date.now(),MAX=ms>40000?ms*2:80000,prove=[];
+  let ultimo=null,lista=(await modelliGemini(key)).slice(0,5),rinfrescato=false;
   for(let i=0;i<lista.length;i++){const m=lista[i];let senzaTh=false;
-    for(let t=0;t<3;t++){let r;
+    if(i>0&&Date.now()-t0>MAX)break;
+    pas('2/3 Invio a Gemini ('+m.replace(/^gemini-/,'')+')…');
+    for(let t=0;t<2;t++){let r;
       const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);
-      const cfg=Object.assign({responseMimeType:'application/json',temperature:0},(!senzaTh&&/gemini-2\.5/.test(m))?{thinkingConfig:{thinkingBudget:0}}:{});
+      const th=senzaTh?{}:/gemini-2\.5/.test(m)?{thinkingConfig:{thinkingBudget:0}}:/gemini-[3-9]/.test(m)?{thinkingConfig:{thinkingLevel:'minimal'}}:{};
+      const cfg=Object.assign({responseMimeType:'application/json',temperature:0},th);
       try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:cfg})});}
-      catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete'};if(ultimo.code==='timeout')break;await new Promise(z=>setTimeout(z,1200));continue}
-      if(r.ok){try{const jj=await r.json();clearTimeout(tm);return jj}catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete'};if(ultimo.code==='timeout')break;await new Promise(z=>setTimeout(z,1200));continue}}
+      catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete',modello:m};prove.push(m+': '+ultimo.code);if(ultimo.code==='timeout')break;await new Promise(z=>setTimeout(z,1200));continue}
+      let jj=null;
+      if(r.ok){try{jj=await r.json()}catch(e){clearTimeout(tm);ultimo={code:e&&e.name==='AbortError'?'timeout':'rete',modello:m};prove.push(m+': '+ultimo.code);if(ultimo.code==='timeout')break;continue}
+        clearTimeout(tm);return jj}
       clearTimeout(tm);
       let msg='';try{msg=((await r.json()).error||{}).message||''}catch(e){}
-      ultimo={code:'http_'+r.status,msg,modello:m};
+      ultimo={code:'http_'+r.status,msg,modello:m};prove.push(m+': '+r.status);
       if(r.status===400&&/thinking/i.test(msg)&&!senzaTh){senzaTh=true;t--;continue}
-      if(r.status===503||(r.status===429&&t<1)){await new Promise(z=>setTimeout(z,1500*(t+1)));continue}
+      if(r.status===503&&t<1){await new Promise(z=>setTimeout(z,1500));continue}
       break}
-    /* con questo modello non va (ritirato, non supportato, sovraccarico, limite): provo il successivo */
+    /* con questo modello non va (ritirato, non supportato, sovraccarico, limite, lento): provo il successivo */
     const prossimo=ultimo&&(['http_404','http_429','http_503','timeout'].includes(ultimo.code)||(ultimo.code==='http_400'&&/not supported|unsupported|not found|no longer|deprecated|unavailable|not available/i.test(ultimo.msg||'')));
     if(!prossimo)break;
-    if(i===lista.length-1&&!rinfrescato){rinfrescato=true;const nuovi=(await modelliGemini(key,true)).filter(n=>!lista.includes(n));if(nuovi.length)lista=lista.concat(nuovi)}}
+    if(i===lista.length-1&&!rinfrescato){rinfrescato=true;const nuovi=(await modelliGemini(key,true)).filter(n=>!lista.includes(n));if(nuovi.length)lista=lista.concat(nuovi.slice(0,2))}}
   try{localStorage.removeItem('dc.gmod')}catch(e){}
-  throw ultimo||{code:'rete'}}
+  const err=ultimo||{code:'rete'};err.prove=prove;throw err}
 function msgFoto(e){const c=(e&&e.code)||'',m=(e&&e.msg)||'';
   if(c==='http_429')return 'Gemini: limite gratuito raggiunto, riprova tra qualche minuto';
   if(c==='http_403')return 'Chiave Gemini non valida o non abilitata: creane una nuova';
@@ -1306,15 +1312,15 @@ function msgFoto(e){const c=(e&&e.code)||'',m=(e&&e.msg)||'';
   if(c==='http_404')return 'Gemini: nessun modello disponibile per questa chiave'+(m?' ('+m.slice(0,70)+')':'')+'. Crea una chiave nuova su aistudio.google.com';
   if(c==='http_503')return 'Gemini è sovraccarico, riprova tra poco';
   if(c==='rete')return 'Nessuna connessione a internet';
-  if(c==='timeout')return 'Gemini non ha risposto in tempo: riprova con una foto più piccola o tra poco';
+  if(c==='timeout')return 'Gemini non ha risposto in tempo'+(e.prove&&e.prove.length?' ('+e.prove.join('; ').slice(0,140)+')':'')+': riprova tra poco';
   if(c==='parse'||c==='vuoto')return 'Non riesco a leggere i prodotti da questa foto: avvicinati e inquadra bene la fattura';
-  return 'Lettura non riuscita ('+(c||'errore')+(m?': '+m.slice(0,60):'')+')'}
+  return 'Lettura non riuscita ('+(c||'errore')+(m?': '+m.slice(0,60):'')+(e&&e.prove&&e.prove.length?' | '+e.prove.join('; ').slice(0,120):'')+')'}
 async function leggiFotoProdotti(file,pas){pas=pas||function(){};
   pas('1/3 Preparo la foto…');const f=await riduciFoto(file);
   const b64=await conTempo(new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)}),15000);
   const prompt='Questa è la foto di una fattura o DDT di un fornitore (o di un cartellino prezzo o di una confezione) di un negozio alimentare italiano. Estrai ogni riga di merce, una per prodotto. Rispondi solo con JSON: {"righe":[{"ean":"codice a barre (EAN, 8 o 13 cifre) se è stampato accanto al prodotto, altrimenti stringa vuota","nome":"nome del prodotto come scritto, con formato (es. Coca Cola 1,5 L)","prezzo":prezzo unitario del prodotto in euro SENZA IVA come scritto in fattura (numero), 0 se non c\'è,"iva":aliquota IVA in percentuale se indicata (4, 10 o 22) altrimenti null}]}. Non inventare righe e non inventare codici a barre. Ignora trasporto, sconti, totali e righe senza merce.';
   pas('2/3 Invio a Gemini… ('+Math.round(b64.length/1024)+' KB)');
-  const j=await chiediGemini([{text:prompt},{inline_data:{mime_type:f.type||'image/jpeg',data:b64}}]);
+  const j=await chiediGemini([{text:prompt},{inline_data:{mime_type:f.type||'image/jpeg',data:b64}}],30000,pas);
   pas('3/3 Leggo i prodotti…');
   let d=testoGemini(j);
   if(Array.isArray(d))d={righe:d};
