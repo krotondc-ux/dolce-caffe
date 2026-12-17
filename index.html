@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script>(function(){var B='20261217e';try{fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B='(\w+)'/);if(m&&m[1]!==B&&!sessionStorage.getItem('dcrel'+m[1])){sessionStorage.setItem('dcrel'+m[1],'1');location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B='20261217f';try{fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B='(\w+)'/);if(m&&m[1]!==B&&!sessionStorage.getItem('dcrel'+m[1])){sessionStorage.setItem('dcrel'+m[1],'1');location.reload()}}).catch(function(){})}catch(e){}})();</script>
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Dolce Caffè</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2445,6 +2445,43 @@ function mostraScelta(){
 /* ================= CASSA (schermata separata) ================= */
 function startC(){
 const euro=n=>n.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function stampaFile(nome,corpo){
+  const html='<!doctype html><html><head><meta charset="utf-8"><title>'+nome+'</title></head><body>'+corpo+'<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
+  const blob=new Blob([html],{type:'text/html'});
+  if(!window.claude){
+    // sito normale: apre una scheda pronta da stampare; se il browser la blocca, scarica il file
+    const u=URL.createObjectURL(blob);const w=window.open(u,'_blank');
+    if(!w){const a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();toast('File scaricato: aprilo per stampare')}
+    return;
+  }
+  let dl=null;try{dl=await window.claude.use('downloads')}catch(e){}
+  if(dl){try{await dl.save({filename:nome,data:blob});toast('File salvato: aprilo e si avvia la stampa');return}catch(e){if(e&&e.code&&/declin|cancel|denied/i.test(e.code)){toast('Salvataggio annullato');return}}}
+  try{window.print()}catch(e){toast('Stampa non disponibile qui')}
+}
+const saldo=c=>c.mov.reduce((s,m)=>s+m.v,0);
+const cicloCred=c=>{let cur=[],ult=[],s=0;c.mov.forEach(m=>{cur.push(m);s=r2(s+m.v);if(s<=0.005){ult=cur;cur=[];s=0}});return cur.length?cur:ult};
+function stampaScontrinoCred(c){
+  const mv=cicloCred(c);if(!mv.length){toast('Nessun movimento da stampare');return}
+  const az=ST&&ST.azienda&&ST.azienda.rs?ST.azienda.rs:'Dolce Caffè',sd=r2(saldo(c));
+  const ini=c.mov.length-mv.length,allC=(c.all||[]).filter(a=>a.k>=ini&&a.k<=c.mov.length-1);
+  let merce=0,pagato=0;
+  const righe=mv.map(m=>{
+    if(m.v>0)merce+=m.v;else pagato-=m.v;
+    let h='<div class="m"><div class="r"><b>'+esc(m.d)+(m.h?' '+esc(m.h):'')+'</b><b>'+(m.v>0?'':'−')+euro(Math.abs(m.v))+'</b></div><div class="t">'+esc(m.t)+(m.n?': '+esc(m.n):'')+'</div>';
+    if(m.rg&&m.rg.length){
+      h+=m.rg.map(x=>'<div class="r l"><span>'+x.q+' × '+esc(x.d)+'</span><span>'+euro(r2(x.q*x.p))+'</span></div>').join('');
+      const s=r2(m.rg.reduce((a,x)=>a+x.q*x.p,0));
+      if(Math.abs(s-m.v)>0.009)h+='<div class="r l"><span>Sconto</span><span>'+(s>m.v?'−':'+')+euro(Math.abs(r2(s-m.v)))+'</span></div>'}
+    return h+'</div>'}).join('');
+  const corpo='<style>@page{size:80mm auto;margin:4mm}body{margin:0 auto;font:12px/1.35 Arial,sans-serif;color:#000;width:72mm}h1{font-size:16px;text-align:center;margin:0 0 2px}.c{text-align:center}.r{display:flex;justify-content:space-between;gap:8px}.m{border-bottom:1px dashed #777;padding:5px 0}.t{color:#333}.l{font-size:11px;padding-left:6px}.tot{font-size:14px;font-weight:700;margin-top:6px}.sal{border:2px solid #000;text-align:center;font-size:15px;font-weight:700;padding:6px;margin-top:8px}</style>'
+    +'<h1>'+esc(az)+'</h1><div class="c">Conto cliente · documento non fiscale</div><p style="margin:8px 0 4px"><b>'+esc(c.nome)+'</b>'+(c.tel?'<br>'+esc(c.tel):'')+'<br>Stampato il '+oggiStr()+'</p>'+righe
+    +'<div class="r tot"><span>Totale a credito</span><span>'+euro(r2(merce))+'</span></div><div class="r"><span>Pagato</span><span>'+euro(r2(pagato))+'</span></div>'
+    +(sd<=0.005?'<div class="sal">CONTO SALDATO</div>':'<div class="sal">RESTA DA PAGARE '+euro(sd)+'</div>')
+    +(allC.length?'<div style="margin-top:10px"><b>Scontrini allegati</b>'+allC.map(a=>'<div style="margin-top:6px"><div style="font-size:11px">'+esc(a.d)+'</div><img src="'+a.img+'" style="width:100%;display:block"></div>').join('')+'</div>':'')
+    +'<p class="c" style="margin-top:10px">Grazie e a presto!</p>';
+  stampaFile('scontrino-'+(c.nome.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'cliente')+'.html',corpo);
+}
 const nf=n=>n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
 const $=s=>document.querySelector(s);
 const oggiISO=()=>isoGiorno(new Date());
@@ -2695,6 +2732,7 @@ function modal(){
       <div class="list" style="max-height:26vh;overflow:auto;margin-bottom:10px">${x.mov.slice().reverse().slice(0,12).map(mv=>`<div class="zrow"><span>${hx(mv.d)} · ${hx(mv.t)}</span><b>${mv.v<0?'−':'+'}${nf(Math.abs(mv.v))}</b></div>`).join('')||'<p class="sub">Nessun movimento.</p>'}</div>
       <label class="muted" style="font-size:12px;font-weight:700">Importo €</label><input id="crImp" class="num" inputmode="decimal" placeholder="0,00" value="${sd>0.005?nf(sd):''}">
       <div class="mrow" style="margin-top:10px"><button id="crPagC" class="go">Incassa in contanti</button><button id="crPagP">Incassa con carta</button></div>
+      ${x.mov.length?`<div class="mrow" style="margin-top:10px"><button id="crStampa">Stampa scontrino del conto</button></div>`:''}
       ${tot>0?`<div class="mrow" style="margin-top:10px"><button id="crCarr" class="dark">Metti sul conto i prodotti battuti: ${euro(tot)}</button></div><p class="sub" style="margin:4px 0 0">Prodotti dello scontrino in corso: si salvano nel conto con importo e lo scontrino si svuota.</p>`:''}
       <div class="mrow" style="margin-top:6px"><button id="crSpesa">+ Aggiungi spesa a credito (solo importo)</button></div>
       <div class="mrow"><button data-cb>Indietro</button><button data-x>Chiudi</button></div>`}}
@@ -2740,6 +2778,7 @@ function modal(){
       if(tipo==='contanti'){c.contanti+=v;ST.contanti=(ST.contanti||0)+v}else{c.carta+=v;ST.carte=(ST.carte||0)+v}
       ST.incassoOggi=r2((ST.incassoOggi||0)+v);salva();S.modal={cred:m.cred};modal();draw();toast(euro(v)+' incassati da '+x.nome+(saldo(x)<=0.005?': debito saldato':''))};
     $('#crPagC').onclick=()=>incassa('contanti');$('#crPagP').onclick=()=>incassa('carta');
+    if($('#crStampa'))$('#crStampa').onclick=()=>stampaScontrinoCred(x);
     if($('#crCarr'))$('#crCarr').onclick=()=>{const rg=S.righe.filter(r=>!r.nota&&r.q>0&&r.d).map(r=>({d:r.d,q:r.q,p:r2((r.prezzo*r.q-(r.sc||0))/r.q),...(r.iva!=null?{iva:r.iva}:{})}));x.mov.push({d:oggiStr(),h:ora(),t:'Spesa a credito (cassa)',v:tot,rg});chiudi([{t:'NON RISCOSSO',v:tot}]);toast(euro(tot)+' a credito di '+x.nome)};
     $('#crSpesa').onclick=()=>{const v=imp();if(!(v>0)){toast('Scrivi un importo');return}x.mov.push({d:oggiStr(),t:'Spesa a credito (cassa)',v});c.credito+=v;salva();S.modal={cred:m.cred};modal();toast(euro(v)+' a credito di '+x.nome)}}
   if(m==='fatture'){const vai=(nuova,righe)=>{window.__vista='documenti';window.__nuovaFattura=nuova?(righe||true):null;S.modal=null;modal();cambiaModalita('G')};
