@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script>(function(){var B='20261215d';try{fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B='(\w+)'/);if(m&&m[1]!==B&&!sessionStorage.getItem('dcrel'+m[1])){sessionStorage.setItem('dcrel'+m[1],'1');location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B='20261217b';try{fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B='(\w+)'/);if(m&&m[1]!==B&&!sessionStorage.getItem('dcrel'+m[1])){sessionStorage.setItem('dcrel'+m[1],'1');location.reload()}}).catch(function(){})}catch(e){}})();</script>
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Dolce Caffè</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1633,6 +1633,7 @@ function vCrediti(){
   const tab=S.credTab||'ingrosso',tutti=S.crediti.filter(c=>saldo(c)>0.005);
   const lista=tutti.filter(c=>tipoCred(c)===tab).sort((a,b)=>saldo(b)-saldo(a));
   const tot=lista.reduce((s,c)=>s+saldo(c),0),oltre=lista.filter(c=>giorniDa(c.dal)>30);
+  const sald=tab==='dettaglio'?S.crediti.filter(c=>tipoCred(c)==='dettaglio'&&saldo(c)<=0.005&&c.mov.some(m=>m.rc)&&c.mov.length>(c.arch||0)).slice(-10).reverse():[];
   return `<h2>Clienti a credito</h2><p class="sub">Chi deve dei soldi, da quanto tempo e i promemoria. Divisi tra ingrosso e dettaglio.</p>
   <div class="seg" style="margin-bottom:12px"><button data-ctab="ingrosso" class="${tab==='ingrosso'?'on':''}">Ingrosso · ${euro(totCred('ingrosso'))}</button><button data-ctab="dettaglio" class="${tab==='dettaglio'?'on':''}">Dettaglio · ${euro(totCred('dettaglio'))}</button></div>
   <div class="hero" style="background:var(--bad)"><div><small style="color:#ffd9d5">Da incassare · ${tab}</small><b class="num">${euro(tot)}</b></div><div style="text-align:right"><small style="color:#ffd9d5">Oltre 30 giorni</small><b class="num" style="font-size:22px">${oltre.length}</b></div></div>
@@ -1640,21 +1641,45 @@ function vCrediti(){
   <div class="label">Clienti ${tab} con un debito aperto</div>
   <div>${lista.map(c=>{const g=giorniDa(c.dal);return `<button class="debt" data-cr="${c.id}">
     <span class="avatar">${iniziali(c.nome)}</span>
-    <span style="flex:1;min-width:0"><b style="display:block">${esc(c.nome)}</b><span class="muted">da ${g} giorni ${g>30?'<span class="pill out">In ritardo</span>':''}</span>
+    <span style="flex:1;min-width:0"><b style="display:block">${esc(c.nome)}</b><span class="muted">da ${g} ${g===1?'giorno':'giorni'} ${g>30?'<span class="pill out">In ritardo</span>':''}</span>
       ${c.prom.on?`<span class="bell" style="display:flex;margin-top:3px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9"/></svg>${descr(c.prom)}</span>`:'<span class="muted" style="display:block;font-size:12px">Nessun promemoria</span>'}</span>
     <span class="amount">${euro(saldo(c))}</span></button>`}).join('')||'<p class="note">Nessun cliente '+tab+' ha debiti aperti.</p>'}</div>
+  ${sald.length?`<div class="label">Saldati di recente · scontrino da stampare</div><div>${sald.map(c=>`<button class="debt" data-cr="${c.id}"><span class="avatar">${iniziali(c.nome)}</span><span style="flex:1;min-width:0"><b style="display:block">${esc(c.nome)}</b><span class="muted">conto saldato, tocca per stampare</span></span><span class="pill gr">Saldato</span></button>`).join('')}</div>`:''}
   <button class="primary" id="nuovoCred" style="width:100%;margin-top:14px">Aggiungi cliente a credito ${tab}</button>`;
 }
+/* conto del cliente: i movimenti dell'ultimo ciclo (da quando il saldo era a zero) */
+const cicloCred=c=>{let cur=[],ult=[],s=0;c.mov.forEach(m=>{cur.push(m);s=r2(s+m.v);if(s<=0.005){ult=cur;cur=[];s=0}});return cur.length?cur:ult};
+function stampaScontrinoCred(c){
+  const mv=cicloCred(c);if(!mv.length){toast('Nessun movimento da stampare');return}
+  const az=S.azienda&&S.azienda.rs?S.azienda.rs:'Dolce Caffè',sd=r2(saldo(c));
+  let merce=0,pagato=0;
+  const righe=mv.map(m=>{
+    if(m.v>0)merce+=m.v;else pagato-=m.v;
+    let h='<div class="m"><div class="r"><b>'+esc(m.d)+(m.h?' '+esc(m.h):'')+'</b><b>'+(m.v>0?'':'−')+euro(Math.abs(m.v))+'</b></div><div class="t">'+esc(m.t)+(m.n?': '+esc(m.n):'')+'</div>';
+    if(m.rg&&m.rg.length){
+      h+=m.rg.map(x=>'<div class="r l"><span>'+x.q+' × '+esc(x.d)+'</span><span>'+euro(r2(x.q*x.p))+'</span></div>').join('');
+      const s=r2(m.rg.reduce((a,x)=>a+x.q*x.p,0));
+      if(Math.abs(s-m.v)>0.009)h+='<div class="r l"><span>Sconto</span><span>'+(s>m.v?'−':'+')+euro(Math.abs(r2(s-m.v)))+'</span></div>'}
+    return h+'</div>'}).join('');
+  const corpo='<style>@page{size:80mm auto;margin:4mm}body{margin:0 auto;font:12px/1.35 Arial,sans-serif;color:#000;width:72mm}h1{font-size:16px;text-align:center;margin:0 0 2px}.c{text-align:center}.r{display:flex;justify-content:space-between;gap:8px}.m{border-bottom:1px dashed #777;padding:5px 0}.t{color:#333}.l{font-size:11px;padding-left:6px}.tot{font-size:14px;font-weight:700;margin-top:6px}.sal{border:2px solid #000;text-align:center;font-size:15px;font-weight:700;padding:6px;margin-top:8px}</style>'
+    +'<h1>'+esc(az)+'</h1><div class="c">Conto cliente · documento non fiscale</div><p style="margin:8px 0 4px"><b>'+esc(c.nome)+'</b>'+(c.tel?'<br>'+esc(c.tel):'')+'<br>Stampato il '+oggiStr()+'</p>'+righe
+    +'<div class="r tot"><span>Totale a credito</span><span>'+euro(r2(merce))+'</span></div><div class="r"><span>Pagato</span><span>'+euro(r2(pagato))+'</span></div>'
+    +(sd<=0.005?'<div class="sal">CONTO SALDATO</div>':'<div class="sal">RESTA DA PAGARE '+euro(sd)+'</div>')
+    +'<p class="c" style="margin-top:10px">Grazie e a presto!</p>';
+  stampaFile('scontrino-'+(c.nome.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'cliente')+'.html',corpo);
+}
 function vCredito(c){
-  const pr=c.prom;
-  return `<div class="row"><button class="sm ghost" id="indietro">← Crediti</button><span class="pill ${giorniDa(c.dal)>30?'out':'low'}">da ${giorniDa(c.dal)} giorni</span></div>
+  const pr=c.prom,det=tipoCred(c)==='dettaglio';
+  return `<div class="row"><button class="sm ghost" id="indietro">← Crediti</button><span class="pill ${giorniDa(c.dal)>30?'out':'low'}">da ${giorniDa(c.dal)} ${giorniDa(c.dal)===1?'giorno':'giorni'}</span></div>
   <div class="row" style="margin-top:10px"><span class="pill dark">Credito ${tipoCred(c)}</span><button class="sm ghost" id="cambiaTipo">Sposta in ${tipoCred(c)==='ingrosso'?'dettaglio':'ingrosso'}</button></div>
   <div style="display:flex;gap:12px;align-items:center;margin:14px 0"><span class="avatar" style="width:52px;height:52px;font-size:17px">${iniziali(c.nome)}</span><div><h2 style="margin:0">${c.nome}</h2><span class="muted num">${c.tel}</span></div></div>
-  <div class="card"><div class="row"><span class="muted">Deve ancora</span><span class="big num" style="color:var(--bad)">${euro(saldo(c))}</span></div>
-    ${tipoCred(c)==='ingrosso'?`<div class="chips" style="margin-top:12px">${METODI.map((m,i)=>`<button data-cmet="${m}" class="${(S.credMet||'Bonifico')===m?'on':''}">${m}</button>`).join('')}</div>`:''}
+  <div class="card"><div class="row"><span class="muted">Deve ancora</span><span class="big num" style="color:var(--bad)">${euro(Math.max(0,r2(saldo(c))))}</span></div>
+    ${det?`<div class="chips" style="margin-top:12px">${['Contanti','Carta'].map(m=>`<button data-cmet="${m}" class="${(S.credMetD||'Contanti')===m?'on':''}">${m}</button>`).join('')}</div>`:`<div class="chips" style="margin-top:12px">${METODI.map((m,i)=>`<button data-cmet="${m}" class="${(S.credMet||'Bonifico')===m?'on':''}">${m}</button>`).join('')}</div>`}
     <div class="row" style="margin-top:12px;gap:8px"><input id="impPag" class="num" type="number" step="0.01" placeholder="Importo €" style="flex:1"><button class="go" id="regPag">Registra pagamento</button></div>
-    ${tipoCred(c)==='ingrosso'?'<p class="note" style="margin:6px 0 0">Il pagamento conta anche negli incassi ingrosso dell\'Andamento.</p>':''}
+    ${det?'<p class="note" style="margin:6px 0 0">Il pagamento entra negli incassi di oggi e viene salvato nel conto del cliente.</p>':'<p class="note" style="margin:6px 0 0">Il pagamento conta anche negli incassi ingrosso dell\'Andamento.</p>'}
+    ${det?'<input id="descSp" placeholder="Cosa ha preso (facoltativo, finisce sullo scontrino)" autocomplete="off" style="margin-top:8px;width:100%">':''}
     <button class="sm ghost" id="addDeb" style="margin-top:8px">+ Aggiungi spesa a credito</button></div>
+  ${det?`<div class="card" style="margin-top:12px;${saldo(c)<=0.005?'background:var(--accent-soft);border-color:var(--accent-soft)':''}"><div class="row" style="gap:10px"><div><b>${saldo(c)<=0.005?'Conto saldato':'Scontrino del conto'}</b><div class="muted">Spese a credito e pagamenti sono salvati: puoi stamparli quando il cliente salda.</div></div><button class="primary sm" id="stampaCred">Stampa</button></div>${saldo(c)<=0.005?'<button class="sm ghost" id="archCred" style="margin-top:8px">Fatto, toglilo dai saldati</button>':''}</div>`:''}
 
   <div class="label">Promemoria ricorrente</div>
   <div class="card stack">
@@ -1671,7 +1696,7 @@ function vCredito(c){
   </div>
 
   <div class="label">Movimenti</div>
-  <div>${c.mov.slice().reverse().map(m=>`<div class="mov"><span>${m.t}</span><span class="num" style="color:${m.v>0?'var(--bad)':'var(--accent)'}">${m.v>0?'+':''}${euro(m.v)}</span><span class="muted">${m.d}</span></div>`).join('')}</div>`;
+  <div>${c.mov.slice().reverse().map(m=>`<div class="mov"><span>${m.t}${m.n?': '+esc(m.n):''}</span><span class="num" style="color:${m.v>0?'var(--bad)':'var(--accent)'}">${m.v>0?'+':''}${euro(m.v)}</span><span class="muted">${m.d}${m.h?' '+m.h:''}</span>${m.rg&&m.rg.length?`<span class="muted" style="grid-column:1/-1;font-size:12px">${m.rg.map(x=>x.q+' × '+esc(x.d)).join(' · ')}</span>`:''}</div>`).join('')}</div>`;
 }
 function bindCrediti(){
   if(S.credSel===null){
@@ -1681,10 +1706,17 @@ function bindCrediti(){
   }
   const c=S.crediti.find(c=>c.id===S.credSel);
   $('#indietro').onclick=()=>{S.credSel=null;render()};
-  document.querySelectorAll('[data-cmet]').forEach(b=>b.onclick=()=>{S.credMet=b.dataset.cmet;const v=$('#impPag').value;render();$('#impPag').value=v});
+  document.querySelectorAll('[data-cmet]').forEach(b=>b.onclick=()=>{if(tipoCred(c)==='ingrosso')S.credMet=b.dataset.cmet;else S.credMetD=b.dataset.cmet;const v=$('#impPag').value;render();$('#impPag').value=v});
   $('#cambiaTipo').onclick=()=>{c.tipo=tipoCred(c)==='ingrosso'?'dettaglio':'ingrosso';S.credTab=c.tipo;render();toast('Spostato nei crediti '+c.tipo)};
-  $('#regPag').onclick=()=>{const v=+$('#impPag').value;if(!(v>0)){toast('Scrivi un importo');return}if(tipoCred(c)==='ingrosso')registraIncassoIng({imp:v,met:S.credMet||'Bonifico',cred:c.id});else c.mov.push({d:oggiStr(),t:'Pagamento ricevuto',v:-v});render();toast(saldo(c)<=0.005?'Debito saldato':'Pagamento registrato, resta '+euro(saldo(c)))};
-  $('#addDeb').onclick=()=>{const v=+$('#impPag').value;if(!(v>0)){toast('Scrivi l\'importo nel campo sopra');return}c.mov.push({d:oggiStr(),t:'Spesa a credito',v});render();toast('Aggiunti '+euro(v)+' al conto')};
+  $('#regPag').onclick=()=>{const v=r2(+$('#impPag').value);if(!(v>0)){toast('Scrivi un importo');return}
+    if(tipoCred(c)==='ingrosso')registraIncassoIng({imp:v,met:S.credMet||'Bonifico',cred:c.id});
+    else{const sd=saldo(c);if(v>sd+0.005){toast('Il cliente deve solo '+euro(sd));return}
+      const met=S.credMetD||'Contanti';c.mov.push({d:oggiStr(),h:new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),t:'Pagamento ricevuto ('+met+')',v:-v,rc:1});
+      S.incassoOggi=r2((S.incassoOggi||0)+v);if(met==='Contanti')S.contanti=r2((S.contanti||0)+v);else S.carte=r2((S.carte||0)+v)}
+    render();toast(saldo(c)<=0.005?'Debito saldato: ora puoi stampare lo scontrino':'Pagamento registrato, resta '+euro(saldo(c)))};
+  $('#addDeb').onclick=()=>{const v=+$('#impPag').value;if(!(v>0)){toast('Scrivi l\'importo nel campo sopra');return}const dsc=$('#descSp')?$('#descSp').value.trim():'';c.mov.push({d:oggiStr(),h:new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),t:'Spesa a credito',v:r2(v),...(dsc?{n:dsc}:{})});render();toast('Aggiunti '+euro(v)+' al conto')};
+  if($('#stampaCred'))$('#stampaCred').onclick=()=>stampaScontrinoCred(c);
+  if($('#archCred'))$('#archCred').onclick=()=>{c.arch=c.mov.length;S.credSel=null;render();toast('Tolto dai saldati')};
   $('#swOn').onclick=()=>{c.prom.on=!c.prom.on;render()};
   if(!c.prom.on)return;
   $('#swWa').onclick=()=>{c.prom.wa=!c.prom.wa;render()};
@@ -2015,7 +2047,7 @@ function bindModal(){
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{S.modal=null;render()});
   $('#mback').onclick=e=>{if(e.target.id==='mback'){S.modal=null;render()}};
   const m=S.modal;
-  if(m==='scegliCredito')document.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const c=S.crediti.find(c=>c.id===+b.dataset.pc);const tot=chiudi();S.oggi.cred=Math.round(((S.oggi.cred||0)+tot)*100)/100;c.mov.push({d:oggiStr(),t:'Merce a credito',v:Math.round(tot*100)/100});S.modal=null;render();toast(euro(tot)+' a credito di '+c.nome)});
+  if(m==='scegliCredito')document.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const c=S.crediti.find(c=>c.id===+b.dataset.pc);const rg=S.carrello.map(r=>({d:rn(r),q:r.q,p:r2(rp(r))}));const tot=chiudi();S.oggi.cred=Math.round(((S.oggi.cred||0)+tot)*100)/100;c.mov.push({d:oggiStr(),h:new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),t:'Merce a credito',v:Math.round(tot*100)/100,rg});S.modal=null;render();toast(euro(tot)+' a credito di '+c.nome)});
   if(m==='azienda')$('#salvaAz').onclick=()=>{const o=leggiCampi();o.prov=o.prov.toUpperCase();const e=controllaAz(o);if(e){toast(e);return}S.azienda=o;S.modal=null;render();toast('Dati di Dolce Caffè salvati')};
   if(m==='rubrica'){document.querySelectorAll('[data-ansc]').forEach(x=>x.onchange=()=>{const c=S.anag[+x.dataset.ansc];c.sc=+x.value;Store.salvaStato(statoDaSalvare());toast(c.rs+': sconto '+(c.sc?c.sc+'%':'tolto'))});$('#nuovoAn').onclick=()=>{S.modal={anagEdit:-1};render()};document.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{S.modal={anagEdit:+b.dataset.an};render()})}
   if(m&&m.anagEdit!==undefined){const torna=()=>{S.modal=m.ritorno?{doc:m.ritorno}:m.daSconti?null:'rubrica';render()};
@@ -2672,7 +2704,7 @@ function modal(){
     d.querySelector('[data-cb]').onclick=()=>{S.modal='crediti';modal()};
     const imp=()=>parseFloat(($('#crImp').value||'').replace(/\./g,'').replace(',','.'));
     const incassa=tipo=>{const v=imp(),sd=saldo(x);if(!(v>0)){toast('Scrivi un importo');return}if(v>sd+0.005){toast('Il cliente deve solo '+euro(sd));return}
-      x.mov.push({d:oggiStr(),t:'Pagamento ricevuto (cassa, '+tipo+')',v:-v});
+      x.mov.push({d:oggiStr(),h:ora(),t:'Pagamento ricevuto (cassa, '+tipo+')',v:-v,rc:1});
       if(tipo==='contanti'){c.contanti+=v;ST.contanti=(ST.contanti||0)+v}else{c.carta+=v;ST.carte=(ST.carte||0)+v}
       ST.incassoOggi=r2((ST.incassoOggi||0)+v);salva();S.modal={cred:m.cred};modal();draw();toast(euro(v)+' incassati da '+x.nome+(saldo(x)<=0.005?': debito saldato':''))};
     $('#crPagC').onclick=()=>incassa('contanti');$('#crPagP').onclick=()=>incassa('carta');
@@ -2685,7 +2717,7 @@ function modal(){
   if(m.pay==='misto'){const cI=$('#mC'),p=$('#mP');cI.oninput=()=>{const v=parseFloat(cI.value.replace(',','.'))||0;p.value=nf(Math.max(0,tot-v))};ok.onclick=()=>{const v=Math.min(tot,parseFloat(cI.value.replace(',','.'))||0);chiudi([{t:'CONTANTI',v},{t:'PAGAMENTO ELETTRONICO',v:Math.round((tot-v)*100)/100}])}}
   if(m.pay==='ticket'){const u=()=>{const n=+$('#tN').value||0,v=parseFloat($('#tV').value.replace(',','.'))||0,t=Math.min(tot,n*v);$('#tR').innerHTML=`Coperti dai buoni: <b class="num">${euro(t)}</b> · resto da pagare in contanti: <b class="num">${euro(Math.max(0,tot-t))}</b>`};u();$('#tN').oninput=u;$('#tV').oninput=u;
     ok.onclick=()=>{const t=Math.min(tot,(+$('#tN').value||0)*(parseFloat($('#tV').value.replace(',','.'))||0));const p=[{t:'TICKET',v:t}];if(tot-t>0.004)p.push({t:'CONTANTI',v:Math.round((tot-t)*100)/100});chiudi(p)}}
-  if(m.pay==='credito')d.querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>{const x=crediti[+b.dataset.cl];x.mov.push({d:oggiStr(),t:'Spesa a credito (cassa)',v:tot});chiudi([{t:'NON RISCOSSO',v:tot}]);toast(euro(tot)+' a credito di '+x.nome)});
+  if(m.pay==='credito')d.querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>{const x=crediti[+b.dataset.cl];const rg=S.righe.filter(r=>!r.nota&&r.q>0&&r.d).map(r=>({d:r.d,q:r.q,p:r2((r.prezzo*r.q-(r.sc||0))/r.q)}));x.mov.push({d:oggiStr(),h:ora(),t:'Spesa a credito (cassa)',v:tot,rg});chiudi([{t:'NON RISCOSSO',v:tot}]);toast(euro(tot)+' a credito di '+x.nome)});
   if(m.pay==='nonfisc')ok.onclick=()=>chiudi([{t:'NON FISCALE',v:tot}],{tipo:'RICEVUTA NON FISCALE'});
   if(m==='ricart'||m.ric!==undefined){const ren=()=>{const q=$('#rq').value.trim();const l=q?cerca(PRODOTTI,q).slice(0,40):[];
       $('#rlist').innerHTML=l.map(p=>`<button class="it" style="width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0" data-ra="${p.id}"><span><b>${p.nome}</b><br><span class="num" style="color:var(--muted);font-size:12px">PLU ${p.id} · ${p.cod}${ST.magOn?' · '+p.qta+' in magazzino':''}</span></span><span class="num" style="font-weight:700">${p.pieno?`<s style="color:var(--muted);font-weight:400;font-size:12px">${nf(p.pieno)}</s> <span style="color:#F87171">offerta</span> `:''}${nf(p.prezzo)}</span><span>+</span></button>`).join('')||`<p class="sub">${q?'Nessun articolo.':'Scrivi per cercare tra '+PRODOTTI.length+' articoli.'}</p>`;
