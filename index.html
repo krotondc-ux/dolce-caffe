@@ -420,6 +420,30 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .list .it:last-child{border-bottom:0}
 .zrow{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
 .zrow b{font-family:var(--mono)}
+
+/* SCF: schermata "Gestione contanti" come il GM 2000 */
+.modal.scfm{width:min(880px,100%)}
+.scf{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.scf-disp{display:grid;gap:6px;margin-bottom:10px}
+.scf-disp>div{display:flex;justify-content:space-between;align-items:center;background:#0B0E11;color:#7CFFB2;border-radius:10px;padding:8px 14px}
+.scf-disp i{font-style:normal;font-size:12px;font-weight:800;letter-spacing:.08em;color:#9fb3a8}
+.scf-disp b{font-family:var(--mono);font-size:30px}
+.scf-disp b.neg{color:#ff8a80}
+.scf-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.scf-pad button{min-height:54px;font-family:var(--mono);font-size:24px;font-weight:700;border-radius:12px}
+.scf-act{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.scf-act button{min-height:50px;font-weight:800;font-size:13px;border-radius:12px}
+.scf-t{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin:2px 0 6px}
+.scf-money{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.scf-money button{min-height:46px;font-family:var(--mono);font-size:16px;font-weight:700;border-radius:10px}
+.scf-money.b button{background:#E8F3EC;border-color:#CFE5D6}
+.scf-money.m button{border-radius:50px}
+.scf-opt{display:flex;flex-direction:column;gap:8px;margin-top:6px;font-size:13px;font-weight:700}
+.scf-opt label{display:flex;gap:8px;align-items:center}
+.scf-opt input{width:20px;height:20px}
+.scf-help{background:#EEF6FF;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-top:8px;line-height:1.45}
+@media (max-width:700px){.scf{grid-template-columns:1fr}}
+.crrow{display:flex;gap:8px;margin-top:10px}.crrow input{flex:1}
 .pin{display:flex;gap:12px;justify-content:center;margin:12px 0}
 .pin i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink)}
 .pin i.f{background:var(--ink)}
@@ -516,7 +540,7 @@ input,select{background:#14181C;border-color:#2A3036;color:#fff}
         <div class="paycol">
           <button class="pay" data-pay="contanti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>Contanti</button>
           <button class="pay" data-pay="carta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Carta / POS</button>
-          <button class="total-btn" data-pay="contanti" id="totBtn"><span>Totale</span><b class="num" id="totBtnV"></b></button>
+          <button class="total-btn scf" data-scf id="totBtn"><span>SCF · Totale</span><b class="num" id="totBtnV"></b></button>
         </div>
       </div>
     </section>
@@ -2134,6 +2158,10 @@ $('#oggi').textContent='Ciao Daniel · '+new Date().toLocaleDateString('it-IT',{
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;S.modal=null;S.credSel=null;render();scrollTo(0,0)});
 const apriKpi=()=>{S.view='andamento';S.modal=null;render();scrollTo(0,0)};
 $('#goKpi').onclick=apriKpi;
+try{if(window.__vista&&V[window.__vista]){S.view=window.__vista;if(S.view==='documenti')S.docTab='Fatture';
+    const nf=window.__nuovaFattura;
+    if(nf&&S.prodotti&&S.prodotti.length){const p0=S.prodotti[0];S.modal={doc:{tipo:'Fatture',righe:Array.isArray(nf)&&nf.length?nf:[{id:p0.id,q:1,p:netto(p0),iva:aliq(p0)}]}}}}}catch(e){}
+window.__vista=null;window.__nuovaFattura=null;
 render();
 
 }
@@ -2402,6 +2430,8 @@ const TILES=[
  ['f','prelievo','Prelievo','<path d="M12 5v14M5 12l7 7 7-7"/>'],
  ['f','versamento','Versamento','<path d="M12 19V5M5 12l7-7 7 7"/>'],
  ['f','cortesia','Ultimo scontrino','<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M12 8l1 2 2 .3-1.5 1.4.4 2.1L12 13l-1.9.8.4-2.1L9 10.3l2-.3z"/>'],
+ ['f','crediti','Crediti','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5"/><path d="M15 15h6M18 12v6"/>'],
+ ['f','fatture','Fatture','<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>'],
  ['f','gestionale','Gestionale','<path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/>'],
  ['f','chiusura','Chiusura di cassa','<path d="M4 4h16v12H4z"/><path d="M8 20h8M12 16v4M8 9l3 3 5-5"/>']
 ];
@@ -2413,6 +2443,8 @@ document.querySelectorAll('#funcs [data-f]').forEach(b=>b.onclick=()=>{const f=b
 document.querySelectorAll('#funcs [data-pay]').forEach(b=>b.onclick=()=>{if(!S.righe.length){toast('Lo scontrino è vuoto');return}S.modal={pay:b.dataset.pay};modal()});
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>key(b.dataset.k));
 document.querySelectorAll('.paycol [data-pay]').forEach(b=>b.onclick=()=>{S.modal={pay:b.dataset.pay};modal()});
+function apriScf(){if(!S.righe.length){toast('Lo scontrino è vuoto');return}S.modal={scf:true,buf:'',acc:0,stp:false,cass:false,rc:false,aiuto:false};modal()}
+document.querySelectorAll('[data-scf]').forEach(b=>b.onclick=apriScf);
 $('#code').onkeydown=e=>{if(e.key!=='Enter')return;const v=e.target.value.trim();if(!v)return;
   if(/^\d{6,}$/.test(v)){if(byCode(v))e.target.value=''}else{e.target.value='';S.modal={ric:v};modal()}};
 $('#opBtn').onclick=()=>{S.modal={operatore:true,pin:'',chi:0};modal()};
@@ -2470,7 +2502,7 @@ function chiudi(pagamenti,extra={}){
   S.modal={doc:d};nuovo();modal();inviaRT(d);
 }
 /* scontrino fiscale sul registratore tramite il ponte e il driver axonFPiD */
-async function inviaRT(d){const st=window.__ponte;if(!st||!st.fiscale)return;
+async function inviaRT(d){const st=window.__ponte;if(!st||!st.fiscale)return;if(d.noStp){toast('NO STP: scontrino non inviato al registratore');return}
   const pg=d.pagamenti.map(p=>p.t);if(pg.includes('NON FISCALE'))return;
   const tipo=pg.length===1&&pg[0]==='CONTANTI'?'contanti':pg.length===1&&pg[0]==='PAGAMENTO ELETTRONICO'?'carta':null;
   if(!tipo){toast('Pagamento misto, ticket o credito: batti questo scontrino sul registratore');return}
@@ -2514,8 +2546,39 @@ function modal(){
     <div class="zrow"><span>Contanti attesi nel cassetto</span><b>${euro(cassetto())}</b></div>
     <div class="mrow"><button data-x>Annulla</button><button class="dark" id="ok">Chiudi la giornata</button></div>`}
   if(m.operatore){h=`<h3>Cambia operatore</h3><p class="sub">Ogni scontrino resta registrato con il nome di chi l'ha battuto.</p><div style="display:flex;gap:8px;justify-content:center">${OPERATORI.map((x,i)=>`<button class="${i===m.chi?'dark':''}" data-oc="${i}">${x.nome}</button>`).join('')}</div><div class="pin">${[0,1,2,3].map(i=>`<i class="${i<m.pin.length?'f':''}"></i>`).join('')}</div><div class="pinpad">${['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button data-pn="${k}">${k}</button>`:'<span></span>').join('')}</div><p class="sub" style="text-align:center;margin-top:12px">Demo: Daniel 1111 · Banco 2222</p><div class="mrow"><button data-x>Chiudi</button></div>`}
-  const d=document.createElement('div');d.className='back';d.innerHTML=`<div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true">${h}</div>`;document.body.appendChild(d);
-  d.onclick=e=>{if(e.target===d&&!m.pay&&!m.doc){S.modal=null;modal()}};
+
+  const hx=t=>String(t==null?'':t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  const r2=v=>Math.round(v*100)/100;
+  if(m.scf){wide=true;const bn=[500,200,100,50,20,10,5],mo=[2,1,.5,.2,.1,.05,.02,.01];
+    h=`<h3>Gestione contanti</h3><div class="scf"><div>
+      <div class="scf-disp"><div><i>TOTALE</i><b id="scT"></b></div><div><i>CONTANTI</i><b id="scC"></b></div><div><i>RESTO</i><b id="scR"></b></div></div>
+      <div class="scf-pad">${['7','8','9','4','5','6','1','2','3',',','0','C'].map(k=>`<button data-sk="${k}" class="${k==='C'?'danger':''}">${k}</button>`).join('')}</div>
+      <div class="scf-act"><button data-sa="ticket">TICKET / ASSEGNO</button><button data-sa="carta">CARTE CRED</button><button class="danger" data-sa="ann">ANN</button><button class="go" data-sa="cont">CONT</button></div>
+    </div><div>
+      <div class="scf-t">BANCONOTE</div><div class="scf-money b">${bn.map(v=>`<button data-sm="${v}">${v}</button>`).join('')}</div>
+      <div class="scf-t">MONETE</div><div class="scf-money m">${mo.map(v=>`<button data-sm="${v}">${v>=1?v+'€':nf(v)}</button>`).join('')}</div>
+      <div class="scf-opt"><label><input type="checkbox" id="scStp" ${m.stp?'checked':''}> NO STP (non stampare lo scontrino)</label><label><input type="checkbox" id="scCass" ${m.cass?'checked':''}> NO CASSETTO (non aprire il cassetto)</label><label><input type="checkbox" id="scRic" ${m.rc?'checked':''}> SCONTO RICALCOLO SU SUBT</label></div>
+      <button id="scHelp" class="go" style="margin-top:10px;width:44px;height:44px;border-radius:50px;font-weight:800;font-size:20px;background:#1baf7a;border-color:#1baf7a">?</button>
+      <div class="scf-help" id="scHelpT" ${m.aiuto?'':'hidden'}><b>Come si usa:</b> scrivi quanto ti dà il cliente (le cifre vanno in centesimi, oppure usa la virgola) o tocca banconote e monete: si sommano nei CONTANTI. <b>CONT</b> incassa in contanti e mostra il resto (senza importo incassa il totale esatto). <b>CARTE CRED</b> incassa con carta (se hai scritto dei contanti, il resto va in carta). <b>TICKET / ASSEGNO</b> incassa con i buoni (il resto in contanti). <b>ANN</b> torna indietro. <b>C</b> azzera.</div>
+    </div></div>`}
+  if(m==='crediti'||m.cred!==undefined){
+    const tc=crediti.reduce((a,x)=>a+Math.max(0,saldo(x)),0);
+    if(m.cred===undefined){const lst=crediti.map((x,i)=>({x,i,s:saldo(x)})).sort((a,b)=>b.s-a.s);
+      h=`<h3>Crediti</h3><p class="sub">Da incassare in totale: <b class="num">${euro(tc)}</b>. Tocca un cliente per incassare o aggiungere una spesa.</p><input id="crQ" placeholder="Cerca cliente" style="margin-bottom:8px"><div class="list" id="crList" style="max-height:44vh;overflow:auto">${lst.map(({x,i,s:sd})=>`<button class="it" style="width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0" data-cr="${i}" data-n="${hx(x.nome.toLowerCase())}"><span><b>${hx(x.nome)}</b></span><span class="pill ${sd>0.005?'bad':'gr'} num">${sd>0.005?'deve '+euro(sd):'a posto'}</span><span>›</span></button>`).join('')||'<p class="sub">Nessun cliente a credito.</p>'}</div>
+      <div class="crrow"><input id="crNew" placeholder="Nuovo cliente a credito (nome)"><button id="crAdd">Aggiungi</button></div><div class="mrow"><button data-x>Chiudi</button></div>`}
+    else{const x=crediti[m.cred];if(!x){S.modal='crediti';modal();return}const sd=saldo(x);
+      h=`<h3>${hx(x.nome)}</h3><p class="sub">${x.tel?hx(x.tel)+' · ':''}Da incassare: <b class="num" style="color:${sd>0.005?'var(--bad)':'var(--accent)'}">${euro(sd)}</b></p>
+      <div class="list" style="max-height:26vh;overflow:auto;margin-bottom:10px">${x.mov.slice().reverse().slice(0,12).map(mv=>`<div class="zrow"><span>${hx(mv.d)} · ${hx(mv.t)}</span><b>${mv.v<0?'−':'+'}${nf(Math.abs(mv.v))}</b></div>`).join('')||'<p class="sub">Nessun movimento.</p>'}</div>
+      <label class="muted" style="font-size:12px;font-weight:700">Importo €</label><input id="crImp" class="num" inputmode="decimal" placeholder="0,00" value="${sd>0.005?nf(sd):''}">
+      <div class="mrow" style="margin-top:10px"><button id="crPagC" class="go">Incassa in contanti</button><button id="crPagP">Incassa con carta</button></div>
+      <div class="mrow" style="margin-top:6px"><button id="crSpesa">+ Aggiungi spesa a credito</button></div>
+      <div class="mrow"><button data-cb>Indietro</button><button data-x>Chiudi</button></div>`}}
+  if(m==='fatture'){const ft=(ST.documenti||[]).filter(x=>x.tipo==='Fatture').slice(0,8),conArt=S.righe.some(r=>r.id&&!r.nota);
+    h=`<h3>Fatture</h3><p class="sub">Le fatture si fanno nel gestionale: da qui le apri già pronte.</p>
+      ${ft.length?`<div class="list" style="margin-bottom:8px">${ft.map(f=>`<div class="zrow"><span><b>${hx(f.n)}</b> · ${hx(f.cliente)} · ${hx(f.data)}</span><b>${euro(f.tot)}</b></div>`).join('')}</div>`:'<p class="sub">Nessuna fattura emessa finora.</p>'}
+      <div class="mrow" style="flex-direction:column;align-items:stretch"><button class="go" id="ftNuova">Nuova fattura</button>${conArt?'<button id="ftScont">Fattura per lo scontrino in corso</button>':''}<button id="ftTutte">Tutte le fatture, note di credito e DDT</button><button data-x>Chiudi</button></div>`}
+  const d=document.createElement('div');d.className='back';d.innerHTML=`<div class="modal ${wide?'wide':''}${m.scf?' scfm':''}" role="dialog" aria-modal="true">${h}</div>`;document.body.appendChild(d);
+  d.onclick=e=>{if(e.target===d&&!m.pay&&!m.doc&&!m.scf){S.modal=null;modal()}};
   d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{S.modal=null;modal()});
   const ok=d.querySelector('#ok');
   if(m.pay==='contanti'){let ric=null;const upd=v=>{ric=v;const r=v-tot;$('#resto').textContent=v===null||isNaN(v)?'—':r<-0.004?'mancano '+euro(-r):euro(r);ok.disabled=!(v>=tot-0.004)};
@@ -2527,6 +2590,36 @@ function modal(){
   if(m.nuovoArt!==undefined){setTimeout(()=>{const n=document.getElementById(m.nuovoArt?'afNome':'afCod');if(n)n.focus()},50);
     ok.onclick=()=>{const dati=artFormLeggi(PRODOTTI,null);if(dati.err){toast(dati.err);return}const id=Date.now();ST.art=ST.art||{};ST.art[id]=dati;
       PRODOTTI=conPromo(conMagazzino(ST.mag||{},!!ST.reale,ST.art),ST.promo);PID=new Map(PRODOTTI.map(p=>[p.id,p]));salva();S.modal=null;modal();addProd(id);toast('Articolo creato: '+P(id).nome)}}
+
+  if(m.scf){
+    const val=()=>r2((m.acc||0)+(m.buf?(m.buf.includes(',')?parseFloat(m.buf.replace(',','.'))||0:(parseInt(m.buf,10)||0)/100):0));
+    const agg=()=>{const v=val(),r=v-tot;$('#scT').textContent=nf(tot);$('#scC').textContent=nf(v);$('#scR').textContent=v<=0?nf(0):r<-0.004?'mancano '+nf(-r):nf(r);$('#scR').classList.toggle('neg',v>0&&r<-0.004)};agg();
+    d.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{const k=b.dataset.sk;if(k==='C'){m.buf='';m.acc=0}else if(k===','){if(!m.buf.includes(','))m.buf=(m.buf||'0')+','}else if(m.buf.replace(',','').length<8&&!(m.buf.includes(',')&&m.buf.split(',')[1].length>=2))m.buf+=k;agg()});
+    d.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{m.acc=r2((m.acc||0)+ +b.dataset.sm);agg()});
+    $('#scStp').onchange=e=>m.stp=e.target.checked;$('#scCass').onchange=e=>m.cass=e.target.checked;$('#scRic').onchange=e=>m.rc=e.target.checked;
+    $('#scHelp').onclick=()=>{m.aiuto=!m.aiuto;$('#scHelpT').hidden=!m.aiuto};
+    d.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const a=b.dataset.sa,v=val(),fl={noStp:m.stp,noCass:m.cass,ricalcolo:m.rc};
+      if(a==='ann'){S.modal=null;modal();return}
+      if(a==='cont'){const ric=v>0?v:tot;if(ric<tot-0.004){toast('Mancano '+euro(r2(tot-ric)));return}chiudi([{t:'CONTANTI',v:ric}],{resto:r2(ric-tot),...fl});return}
+      if(a==='carta'){if(v>0&&v<tot-0.004)chiudi([{t:'CONTANTI',v},{t:'PAGAMENTO ELETTRONICO',v:r2(tot-v)}],fl);else chiudi([{t:'PAGAMENTO ELETTRONICO',v:tot}],fl);return}
+      if(a==='ticket'){const t=v>0?Math.min(tot,v):tot,p=[{t:'TICKET',v:t}];if(tot-t>0.004)p.push({t:'CONTANTI',v:r2(tot-t)});chiudi(p,fl)}})}
+  if(m==='crediti'){$('#crQ').oninput=e=>{const q=e.target.value.toLowerCase();d.querySelectorAll('[data-cr]').forEach(b=>b.hidden=!b.dataset.n.includes(q))};
+    d.querySelectorAll('[data-cr]').forEach(b=>b.onclick=()=>{S.modal={cred:+b.dataset.cr};modal()});
+    $('#crAdd').onclick=()=>{const n=$('#crNew').value.trim();if(!n){toast('Scrivi il nome del cliente');return}if(!ST.crediti)ST.crediti=[];
+      ST.crediti.push({id:Date.now(),nome:n,tel:'',dal:isoGiorno(new Date()),mov:[],prom:{on:true,freq:'Ogni settimana',giorno:0,ora:'09:00',wa:false}});salva();S.modal={cred:ST.crediti.length-1};modal();toast(n+' aggiunto ai crediti')}}
+  if(m.cred!==undefined&&crediti[m.cred]){const x=crediti[m.cred];
+    d.querySelector('[data-cb]').onclick=()=>{S.modal='crediti';modal()};
+    const imp=()=>parseFloat(($('#crImp').value||'').replace(/\./g,'').replace(',','.'));
+    const incassa=tipo=>{const v=imp(),sd=saldo(x);if(!(v>0)){toast('Scrivi un importo');return}if(v>sd+0.005){toast('Il cliente deve solo '+euro(sd));return}
+      x.mov.push({d:oggiStr(),t:'Pagamento ricevuto (cassa, '+tipo+')',v:-v});
+      if(tipo==='contanti'){c.contanti+=v;ST.contanti=(ST.contanti||0)+v}else{c.carta+=v;ST.carte=(ST.carte||0)+v}
+      ST.incassoOggi=r2((ST.incassoOggi||0)+v);salva();S.modal={cred:m.cred};modal();draw();toast(euro(v)+' incassati da '+x.nome+(saldo(x)<=0.005?': debito saldato':''))};
+    $('#crPagC').onclick=()=>incassa('contanti');$('#crPagP').onclick=()=>incassa('carta');
+    $('#crSpesa').onclick=()=>{const v=imp();if(!(v>0)){toast('Scrivi un importo');return}x.mov.push({d:oggiStr(),t:'Spesa a credito (cassa)',v});c.credito+=v;salva();S.modal={cred:m.cred};modal();toast(euro(v)+' a credito di '+x.nome)}}
+  if(m==='fatture'){const vai=(nuova,righe)=>{window.__vista='documenti';window.__nuovaFattura=nuova?(righe||true):null;S.modal=null;modal();cambiaModalita('G')};
+    $('#ftNuova').onclick=()=>vai(true);$('#ftTutte').onclick=()=>vai(false);
+    const fs=$('#ftScont');if(fs)fs.onclick=()=>{const righe=S.righe.filter(r=>r.id&&!r.nota&&r.q>0).map(r=>({id:r.id,q:r.q,p:Math.round((r.prezzo*r.q-(r.sc||0))/r.q/(1+(r.iva||0)/100)*10000)/10000,iva:r.iva||0,sc:0}));
+      if(!righe.length){toast('Nessun articolo da fatturare');return}if(!confirm('Le righe dello scontrino passano alla fattura e lo scontrino in corso si svuota. Continuare?'))return;nuovo();vai(true,righe)}}
   if(m.pay==='carta')ok.onclick=()=>chiudi([{t:'PAGAMENTO ELETTRONICO',v:tot}]);
   if(m.pay==='misto'){const cI=$('#mC'),p=$('#mP');cI.oninput=()=>{const v=parseFloat(cI.value.replace(',','.'))||0;p.value=nf(Math.max(0,tot-v))};ok.onclick=()=>{const v=Math.min(tot,parseFloat(cI.value.replace(',','.'))||0);chiudi([{t:'CONTANTI',v},{t:'PAGAMENTO ELETTRONICO',v:Math.round((tot-v)*100)/100}])}}
   if(m.pay==='ticket'){const u=()=>{const n=+$('#tN').value||0,v=parseFloat($('#tV').value.replace(',','.'))||0,t=Math.min(tot,n*v);$('#tR').innerHTML=`Coperti dai buoni: <b class="num">${euro(t)}</b> · resto da pagare in contanti: <b class="num">${euro(Math.max(0,tot-t))}</b>`};u();$('#tN').oninput=u;$('#tV').oninput=u;
