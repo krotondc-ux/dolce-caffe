@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script>(function(){var B='20261217g';try{fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B='(\w+)'/);if(m&&m[1]!==B&&!sessionStorage.getItem('dcrel'+m[1])){sessionStorage.setItem('dcrel'+m[1],'1');location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B='20261217h';try{fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B='(\w+)'/);if(m&&m[1]!==B&&!sessionStorage.getItem('dcrel'+m[1])){sessionStorage.setItem('dcrel'+m[1],'1');location.reload()}}).catch(function(){})}catch(e){}})();</script>
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Dolce Caffè</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2461,8 +2461,17 @@ async function stampaFile(nome,corpo){
 }
 const saldo=c=>c.mov.reduce((s,m)=>s+m.v,0);
 const cicloCred=c=>{let cur=[],ult=[],s=0;c.mov.forEach(m=>{cur.push(m);s=r2(s+m.v);if(s<=0.005){ult=cur;cur=[];s=0}});return cur.length?cur:ult};
-async function fiscaleCredC(c){
-  if(saldo(c)>0.005){toast('Il conto non è ancora saldato: prima incassa (contanti o carta)');return}
+async function fiscaleCredC(c,metodo){
+  if(saldo(c)>0.005){
+    if(!metodo){toast('Il conto non è ancora saldato: scegli contanti o carta');return}
+    const tt=cicloCred(c);if(tt.some(m=>m.v>0&&!(m.rg&&m.rg.length))){toast('Ci sono spese senza prodotti: battile a mano sul registratore');return}
+    if(!window.__ponte||!window.__ponte.fiscale){toast('Registratore non collegato: apri la cassa dal PC con il ponte attivo');return}
+    const v=r2(saldo(c));if(!confirm('Incasso '+euro(v)+' in '+metodo+' ed emetto lo scontrino fiscale?'))return;
+    const cs=ST.cassa;c.mov.push({d:oggiStr(),h:ora(),t:'Pagamento ricevuto (cassa, '+metodo+')',v:-v,rc:1});
+    if(metodo==='contanti'){cs.contanti+=v;ST.contanti=(ST.contanti||0)+v}else{cs.carta+=v;ST.carte=(ST.carte||0)+v}
+    ST.incassoOggi=r2((ST.incassoOggi||0)+v);salva();
+    const ok2=await inviaRT({righe:tt.filter(m=>m.v>0).flatMap(m=>m.rg).map(x=>({d:x.d,q:x.q,prezzo:x.p,iva:x.iva})),pagamenti:[{t:metodo==='carta'?'PAGAMENTO ELETTRONICO':'CONTANTI'}],tot:v});
+    if(ok2)c.fisc=c.mov.length;salva();S.modal={cred:S.modal&&S.modal.cred};modal();draw();return}
   const mv=cicloCred(c),spese=mv.filter(m=>m.v>0),pags=mv.filter(m=>m.v<0);
   if(!spese.length||spese.some(m=>!(m.rg&&m.rg.length))){toast('Ci sono spese senza prodotti: battile a mano sul registratore');return}
   const met=new Set(pags.map(m=>/carta/i.test(m.t)?'carta':/contanti/i.test(m.t)?'contanti':'altro'));
@@ -2747,7 +2756,7 @@ function modal(){
       <div class="list" style="max-height:26vh;overflow:auto;margin-bottom:10px">${x.mov.slice().reverse().slice(0,12).map(mv=>`<div class="zrow"><span>${hx(mv.d)} · ${hx(mv.t)}</span><b>${mv.v<0?'−':'+'}${nf(Math.abs(mv.v))}</b></div>`).join('')||'<p class="sub">Nessun movimento.</p>'}</div>
       <label class="muted" style="font-size:12px;font-weight:700">Importo €</label><input id="crImp" class="num" inputmode="decimal" placeholder="0,00" value="${sd>0.005?nf(sd):''}">
       <div class="mrow" style="margin-top:10px"><button id="crPagC" class="go">Incassa in contanti</button><button id="crPagP">Incassa con carta</button></div>
-      ${x.mov.length?`<div class="mrow" style="margin-top:10px"><button id="crFisc" class="go">Scontrino fiscale (registratore)</button><button id="crStampa">Copia non fiscale</button></div>`:''}
+      ${x.mov.length?`<div class="mrow" style="margin-top:10px">${saldo(x)>0.005?`<button id="crFiscC" class="go">Incassa contanti + scontrino fiscale</button><button id="crFiscP" class="go">Incassa carta + scontrino fiscale</button>`:`<button id="crFisc" class="go">Scontrino fiscale (registratore)</button>`}<button id="crStampa">Copia non fiscale</button></div>`:''}
       ${tot>0?`<div class="mrow" style="margin-top:10px"><button id="crCarr" class="dark">Metti sul conto i prodotti battuti: ${euro(tot)}</button></div><p class="sub" style="margin:4px 0 0">Prodotti dello scontrino in corso: si salvano nel conto con importo e lo scontrino si svuota.</p>`:''}
       <div class="mrow" style="margin-top:6px"><button id="crSpesa">+ Aggiungi spesa a credito (solo importo)</button></div>
       <div class="mrow"><button data-cb>Indietro</button><button data-x>Chiudi</button></div>`}}
@@ -2794,6 +2803,8 @@ function modal(){
       ST.incassoOggi=r2((ST.incassoOggi||0)+v);salva();S.modal={cred:m.cred};modal();draw();toast(euro(v)+' incassati da '+x.nome+(saldo(x)<=0.005?': debito saldato':''))};
     $('#crPagC').onclick=()=>incassa('contanti');$('#crPagP').onclick=()=>incassa('carta');
     if($('#crFisc'))$('#crFisc').onclick=()=>fiscaleCredC(x);
+    if($('#crFiscC'))$('#crFiscC').onclick=()=>fiscaleCredC(x,'contanti');
+    if($('#crFiscP'))$('#crFiscP').onclick=()=>fiscaleCredC(x,'carta');
     if($('#crStampa'))$('#crStampa').onclick=()=>stampaScontrinoCred(x);
     if($('#crCarr'))$('#crCarr').onclick=()=>{const rg=S.righe.filter(r=>!r.nota&&r.q>0&&r.d).map(r=>({d:r.d,q:r.q,p:r2((r.prezzo*r.q-(r.sc||0))/r.q),...(r.iva!=null?{iva:r.iva}:{})}));x.mov.push({d:oggiStr(),h:ora(),t:'Spesa a credito (cassa)',v:tot,rg});chiudi([{t:'NON RISCOSSO',v:tot}]);toast(euro(tot)+' a credito di '+x.nome)};
     $('#crSpesa').onclick=()=>{const v=imp();if(!(v>0)){toast('Scrivi un importo');return}x.mov.push({d:oggiStr(),t:'Spesa a credito (cassa)',v});c.credito+=v;salva();S.modal={cred:m.cred};modal();toast(euro(v)+' a credito di '+x.nome)}}
